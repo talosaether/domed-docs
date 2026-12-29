@@ -14,7 +14,7 @@ sources:
 Status: `draft`
 
 !!! warning "Draft"
-    This page gives the game's shape from above. It has not been checked line by line against the game repository, and the game's event formats and rules are not yet specified on this site.
+    This page gives the game's shape from above. It has not been checked line by line against the game repository, and the game's rules are not yet specified on this site.
 
 Domed is a tower defense game laid over a map of the real world. Towers produce drones over time and players route them across the map. The game is local-first: a client changes its own state at once, and an authoritative sequencer puts every player's changes in one order.
 
@@ -59,7 +59,6 @@ The game does not sign anyone in. In an armed environment every request passes t
 
 ## Not yet on this site
 
-- The event formats.
 - The rules of the game as a specification.
 
 Until then, the game repository's own `docs/` directory is the source.

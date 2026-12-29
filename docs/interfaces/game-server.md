@@ -356,7 +356,7 @@ The same patrol in both forms, slots 0, 1 and 3 filled, with ordinal 7 in slot 3
 {"events": [{"type": "tower_claimed", "seq": 1, "ts": "2026-05-29T15:47:00.000Z", "towerId": "t-north"}], "nextSeq": 1, "hasMore": true}
 ```
 
-Every event has `type`, `seq`, `ts`, `hash` and `prevHash`. One that came from a command has `causedBy`, the `commandId`. The other fields depend on the type.
+Every event has `type`, `seq`, `ts`, `hash` and `prevHash`. One that came from a command has `causedBy`, the `commandId`. The other fields depend on the type. See [Event formats](events.md).
 
 | Id | Requirement |
 | --- | --- |
@@ -427,7 +427,6 @@ These are the settings a client can notice. The server reads them from the envir
 
 - **Bad JSON.** `/commands` answers `500`, not `400`, to a body that is not JSON, and a shard id with broken percent-encoding also answers `500`. The body is `{"error":"<text>"}`. This looks like a fault in the server, so do not depend on it.
 - **Drones covered by a descriptor.** A calm patrol drone with no `x` and `y` is placed by a formula from its tower's `descriptor`. The formula is not on this site. A client without it gets no position for these drones, even with `full=1`.
-- **The events' own fields.** The event types and what each carries need a page of their own.
 - **The rules.** What a command costs, and when a tower changes hands, are the game's rules and not this interface.
 - **How long a `commandId` is remembered.** The source states no limit.
 - **How long events and deaths are kept.** Both have limits the running server can change or that may change with the code. Handle a resync at any time.
