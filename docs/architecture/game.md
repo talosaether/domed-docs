@@ -14,7 +14,7 @@ sources:
 Status: `draft`
 
 !!! warning "Draft"
-    This page gives the game's shape from above. It has not been checked line by line against the game repository, and the game's own interfaces are not yet specified on this site.
+    This page gives the game's shape from above. It has not been checked line by line against the game repository, and the game's event formats and rules are not yet specified on this site.
 
 Domed is a tower defense game laid over a map of the real world. Towers produce drones over time and players route them across the map. The game is local-first: a client changes its own state at once, and an authoritative sequencer puts every player's changes in one order.
 
@@ -47,7 +47,7 @@ flowchart TB
 | Part | What it is |
 | --- | --- |
 | Web client | The page a player opens: the map, the towers, the drones |
-| Server | The sequencer and its HTTP interface |
+| Server | The sequencer and its HTTP interface. See [Game server](../interfaces/game-server.md) |
 | Game rules | What a command means and what it changes |
 | Simulation | How drones move and what happens over time |
 | Contracts | The types and ports the other parts share |
@@ -59,8 +59,7 @@ The game does not sign anyone in. In an armed environment every request passes t
 
 ## Not yet on this site
 
-- The server's HTTP interface: commands, reads, health.
-- The command and event formats.
+- The event formats.
 - The rules of the game as a specification.
 
 Until then, the game repository's own `docs/` directory is the source.

@@ -13,6 +13,7 @@ Each page here specifies one interface: what crosses a boundary between two part
 | [Handshake contract](handshake.md) | `HS` | The account service and any service that trusts it | Draft |
 | [Account service](account.md) | `AC` | A player or program and the account service | Draft |
 | [Gate proxy](gate-proxy.md) | `GP` | A client and any service placed behind the gate | Draft |
+| [Game server](game-server.md) | `GS` | A client and the game's world | Draft |
 | [Tile pool](tile-pool.md) | `TP` | The game's viewport and its map tiles | Draft |
 
 ## Reading a requirement
@@ -38,4 +39,4 @@ When a requirement cannot be tested as written, because the condition is unclear
 
 ## What is still to come
 
-Interfaces not yet specified here: the game server's HTTP interface, the command and event formats, and the deploy interface between the game and the service images.
+Interfaces not yet specified here: the event formats, and the deploy interface between the game and the service images.
