@@ -41,7 +41,7 @@ The prefix is `/_gate` unless configured otherwise. These take `GET` and `HEAD`.
 | --- | --- | --- | --- |
 | GP-07 | `/_gate/enter?token=` | No | Must check the token, set the cookie, and redirect to the front path. A token that fails must set no cookie and must get an error page with a link to sign in, not a redirect. |
 | GP-08 | `/_gate/leave?return=` | No | Must delete the cookie and redirect as in [HS-29](handshake.md#leaving). |
-| GP-09 | `/_gate/whoami` | Yes | Must answer `200` with JSON `{"sub", "exp", "expires_at"}` for a valid token. A failure must be `401`, never a redirect. |
+| GP-09 | `/_gate/whoami` | Yes | Must answer `200` with JSON `{"sub", "exp", "expires_at"}` for a valid token. A failure must be `401`, or `503` as in GP-14, and never a redirect. |
 | GP-10 | `/_gate/healthz` | No | Must answer `200 {"ok":true}` whenever the process is up. |
 | GP-11 | `/_gate/readyz` | No | Must answer `200` once the key set has been loaded at least once. Before that it must answer `503` with `{"ready":false,"reason":"keys_not_loaded"}`. It must also answer `503` while shutting down. |
 | GP-12 | Health and ready | No | Must never answer with a redirect. |
