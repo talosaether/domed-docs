@@ -6,10 +6,10 @@ sources:
     commit: b0a3b620
   - repo: talosaether/domed-account
     path: README.md
-    commit: c450795
+    commit: 22bfed7
   - repo: talosaether/domed-gate
     path: README.md
-    commit: edda8a1
+    commit: 73414a1
 ---
 
 # Architecture

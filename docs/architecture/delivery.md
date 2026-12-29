@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: .github/workflows/ci.yml
-    commit: edda8a1
+    commit: 73414a1
   - repo: talosaether/domed-account
     path: .github/workflows/ci.yml
-    commit: c450795
+    commit: 22bfed7
 ---
 
 # Delivery
