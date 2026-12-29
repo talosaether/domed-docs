@@ -26,6 +26,7 @@ nav = [
     { "Account service" = "interfaces/account.md" },
     { "Gate proxy" = "interfaces/gate-proxy.md" },
     { "Game server" = "interfaces/game-server.md" },
+    { "Event formats" = "interfaces/events.md" },
     { "Tile pool" = "interfaces/tile-pool.md" },
   ] },
   { "Integrations" = [
