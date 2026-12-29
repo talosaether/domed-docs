@@ -41,7 +41,7 @@ Each service repository publishes its own image after its own checks pass. Publi
 
 ## From image to environment
 
-The game's repository owns deployment. Its deploy takes the game's own images and, when the environment is armed, the account and gate images.
+The game's repository owns deployment. Its deploy takes the game's own images and, when the environment is armed, the account and gate images. What each side owes the other is the [Deploy interface](../interfaces/deploy.md). Only the sandbox can be armed today.
 
 !!! note "Planned, not yet built"
     The deploy is to look up the newest published account and gate images when it runs, and start them by digest. No person or agent carries a digest from one repository to another. A deploy can pin an older digest for one run to roll back.

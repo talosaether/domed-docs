@@ -127,4 +127,4 @@ Counted per account when signed in and per client address otherwise. Over a limi
 
 - The HTML of any page.
 - The JSON bodies of `401`, `404` and `429` answers.
-- What `/up` checks beyond the process being able to answer.
+- What `/up` checks beyond the process being able to answer. It answers `200` when the database cannot be reached with the password given.
