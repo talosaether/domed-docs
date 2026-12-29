@@ -15,6 +15,7 @@ Each page here specifies one interface: what crosses a boundary between two part
 | [Gate proxy](gate-proxy.md) | `GP` | A client and any service placed behind the gate | Draft |
 | [Game server](game-server.md) | `GS` | A client and the game's world | Draft |
 | [Event formats](events.md) | `EV` | The game server's log and anyone who replays it | Draft |
+| [Deploy interface](deploy.md) | `DP` | The account and gate images and the game's deploy | Draft |
 | [Tile pool](tile-pool.md) | `TP` | The game's viewport and its map tiles | Draft |
 
 ## Reading a requirement
@@ -40,4 +41,4 @@ When a requirement cannot be tested as written, because the condition is unclear
 
 ## What is still to come
 
-Interfaces not yet specified here: the deploy interface between the game and the service images.
+Every interface named so far has a page. The table above gives the status of each, and each draft lists what it leaves open.

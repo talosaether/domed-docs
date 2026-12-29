@@ -37,6 +37,9 @@ flowchart LR
 
 The account service and the game answer on the same public address. The account service's `iss` is that address.
 
+!!! note "Not all of this is so today"
+    The picture shows the last stage of gating. In the sandbox today only writes to `/api` go through the gate, and only commands need a token. Reads and the web client's files go straight from the TLS front. See [the routes](../interfaces/deploy.md#routes).
+
 ## Environments
 
 | Environment | Purpose |
