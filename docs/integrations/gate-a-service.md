@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: README.md
-    commit: edda8a1
+    commit: 73414a1
 ---
 
 # Put a service behind the gate
@@ -77,7 +77,7 @@ createServer(async (req, res) => {
 
 ## 4. Handle an expired token in the page
 
-A page that is already open gets `401` when its token expires ([HS-23](../interfaces/handshake.md#entering-from-a-browser)). The body names where to go ([GP-13](../interfaces/gate-proxy.md#the-401-body)):
+A page that is already open gets `401` when its token expires ([HS-23](../interfaces/handshake.md#entering-from-a-browser)). The body names where to go ([GP-13](../interfaces/gate-proxy.md#the-401-body-and-the-503-without-keys)):
 
 ```js
 const res = await fetch('/api/state');
@@ -86,6 +86,8 @@ if (res.status === 401) {
   location.href = enter;
 }
 ```
+
+A `503` is different. It means the gate cannot check tokens yet, as in the seconds after it starts ([GP-14](../interfaces/gate-proxy.md#the-401-body-and-the-503-without-keys)). Try the call again shortly, and do not send the player to sign in.
 
 ## 5. Prove it
 

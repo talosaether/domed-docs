@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: README.md
-    commit: edda8a1
+    commit: 73414a1
 ---
 
 # Gate proxy
@@ -28,7 +28,7 @@ flowchart LR
 | GP-02 | A path under the reserved prefix must be answered by the proxy itself and never forwarded. |
 | GP-03 | Otherwise the route with the longest matching prefix must be chosen. A prefix `/api` matches `/api` and `/api/...`, and does not match `/apix`. |
 | GP-04 | With no matching route the answer must be `404`. |
-| GP-05 | If the request is gated and the check fails, the proxy must answer `302` to the enter URL for a page navigation and `401` for everything else, and nothing must reach the upstream. |
+| GP-05 | If the request is gated and the check fails, other than as in GP-14, the proxy must answer `302` to the enter URL for a page navigation and `401` for everything else, and nothing must reach the upstream. |
 | GP-06 | Otherwise the request must be forwarded and the upstream's answer sent back as it is. |
 
 "Page navigation" is defined in the [Handshake contract](handshake.md#entering-from-a-browser).
@@ -46,14 +46,15 @@ The prefix is `/_gate` unless configured otherwise. These take `GET` and `HEAD`.
 | GP-11 | `/_gate/readyz` | No | Must answer `200` once the key set has been loaded at least once. Before that it must answer `503` with `{"ready":false,"reason":"keys_not_loaded"}`. It must also answer `503` while shutting down. |
 | GP-12 | Health and ready | No | Must never answer with a redirect. |
 
-## The 401 body
+## The 401 body, and the 503 without keys
 
 | Id | Requirement |
 | --- | --- |
 | GP-13 | A `401` from a failed check must carry JSON `{"error":"unauthorized","reason":"...","enter":"<enter URL>"}`. |
-| GP-14 | While the proxy holds no key set, a gated request must answer `401` with the reason `keys_unavailable`. |
+| GP-14 | While the proxy holds no key set, a gated request that carries a token must answer `503` with `Retry-After: 1` and must not redirect. For a request that is not a page navigation the body must be JSON `{"error":"unavailable","reason":"keys_unavailable"}`, with no `enter`. This holds on `/_gate/whoami` and `/_gate/enter` too, and `/_gate/enter` must set no cookie. |
+| GP-46 | While the proxy holds no key set, a gated request with no token must still be answered as a refusal: `401`, or `302` for a page navigation. |
 
-A page that receives this body sends the browser to `enter`, or reloads, to get a new token.
+A page that receives this body sends the browser to `enter`, or reloads, to get a new token. A page that receives the `503` of GP-14 tries again and sends no one to sign in.
 
 ## Routes
 

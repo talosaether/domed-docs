@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed-account
     path: README.md
-    commit: c450795
+    commit: 22bfed7
   - repo: talosaether/domed-gate
     path: README.md
-    commit: edda8a1
+    commit: 73414a1
 ---
 
 # Handshake contract
@@ -78,6 +78,7 @@ sequenceDiagram
 | HS-16 | A service must reject a token whose `aud` is not the service's own name. |
 | HS-17 | A service must reject a token whose `exp` is not in the future. |
 | HS-18 | A service must accept a token that passes HS-13 to HS-17, whatever its `sub`. |
+| HS-35 | A service that holds no key set must answer `503` to a request that carries a token, with no redirect and no sign-in address. The token may be good, and the caller tries again. |
 
 ## Entering from a browser
 
@@ -86,8 +87,8 @@ sequenceDiagram
 | HS-19 | When a signed-in player opens `GET /enter/{aud}` for a registered service, the account service must redirect to that service's registered entry URL with `?token=<jwt>`, the token signed for that audience. |
 | HS-20 | On its entry URL, a service given a token that passes the check must store it in an `HttpOnly` cookie and redirect to its own front page. |
 | HS-21 | On its entry URL, a service given a token that fails the check must set no cookie. |
-| HS-22 | When the check fails on a page navigation, the service must redirect the browser to the account service's `/enter/{aud}`. |
-| HS-23 | When the check fails on any other request, the service must answer `401` with a JSON body and must not redirect. |
+| HS-22 | When the check fails on a page navigation, other than as in HS-35, the service must redirect the browser to the account service's `/enter/{aud}`. |
+| HS-23 | When the check fails on any other request, other than as in HS-35, the service must answer `401` with a JSON body and must not redirect. |
 
 A request is a **page navigation** when all of these hold: the method is `GET` or `HEAD`; it has no `Authorization` header; and it carries `Sec-Fetch-Mode: navigate`, or it carries no `Sec-Fetch-Mode` header and its `Accept` header includes `text/html`.
 
