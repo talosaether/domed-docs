@@ -170,7 +170,7 @@ The tower's level changed.
 | `reason` | Meaning |
 | --- | --- |
 | `occupancy_threshold_crossed` | The number of drones inside no longer fits the level |
-| `weak_foothold_seeded` | As above, for a level 0 tower that got drones from its own side |
+| `weak_foothold_seeded` | Not sent today. An old log may have it, for a level 0 tower that got drones |
 | `upgrade_commanded` | The owner bought it with `upgrade_tower`. Only this one has a `cost` |
 | `config_reclassification` | The server started with other level settings |
 | `enemy_pressure` | Reserved. Not sent today |
@@ -385,8 +385,8 @@ A tick, and drones arriving:
 ## Not specified
 
 - **When the server makes an event.** How much a tower makes, who wins a fight and when a level changes are the game's rules, and need a page of their own.
-- **Not seen in a run:** the reason `weak_foothold_seeded`, `homeShardId`, `tower_founded` without `count`, and `patrol_siege` on a tower with no drones left. These were read from the source.
-- **What happens when the server's clock is set back.** `ts` is the machine's clock, and nothing in the source stops it going back, so EV-02 holds only while the clock does. Use `seq` for order, never `ts`.
+- **Not seen in a run:** `homeShardId`, `tower_founded` without `count`, and `patrol_siege` on a tower with no drones left. These were read from the source.
+- **What happens when the server's clock is set back.** `ts` is the machine's clock, and nothing in the source stops it going back, so EV-02 holds only while the clock does. When it fails, the server may apply events in order of `ts` and then `seq`, and a client that applies them by `seq` can get a different world. A client that sees `ts` go back should read `/world` again.
 - **Old logs.** Some fields came later than others. A log written by an older server may lack `hash`, `prevHash`, `overflow` or `streamRatePerSecond`.
 - **How a new type or field will be announced.** Events carry no version number.
 - **How to check the chain after old events are deleted.** The first event still there names a `prevHash` the client may never have seen. The server's own starting point is not served.
