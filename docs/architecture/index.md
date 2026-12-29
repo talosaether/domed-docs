@@ -14,6 +14,8 @@ sources:
 
 # Architecture
 
+Status: `draft`
+
 Domed is a small number of services, each in its own repository when it has more than one consumer or needs a wall around it, and each with one narrow interface to the rest.
 
 ## The map

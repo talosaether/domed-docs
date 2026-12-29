@@ -4,6 +4,8 @@ status: stable
 
 # Domed Docs
 
+Status: `stable`
+
 The architecture and interfaces of Domed, written so that an agent or a person who has never seen the code can build against it, test it, and find what they need without asking anyone.
 
 Domed is a map-overlay tower defense game played on the real world. It is built as several small services with narrow interfaces between them. This site describes those services from above: what each one is for, where its boundary sits, and exactly what crosses it.

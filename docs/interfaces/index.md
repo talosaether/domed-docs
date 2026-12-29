@@ -4,6 +4,8 @@ status: stable
 
 # Interfaces
 
+Status: `stable`
+
 Each page here specifies one interface: what crosses a boundary between two parts of Domed, stated as numbered requirements that can each be checked.
 
 | Interface | Prefix | Between | Status |

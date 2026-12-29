@@ -4,6 +4,8 @@ status: stable
 
 # Mission
 
+Status: `stable`
+
 **Domed Docs exists so that anyone, agent or person, can understand and build against Domed from the documentation alone.**
 
 ## What that commits us to

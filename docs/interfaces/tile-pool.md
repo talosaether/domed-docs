@@ -8,6 +8,8 @@ sources:
 
 # Tile pool
 
+Status: `stub`
+
 !!! warning "Stub"
     The tile pool is being built. This page records what is settled about its design. It is not yet a specification, and nothing here should be tested against until the page is marked `draft`.
 

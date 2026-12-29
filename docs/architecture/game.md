@@ -11,6 +11,8 @@ sources:
 
 # The game
 
+Status: `draft`
+
 !!! warning "Draft"
     This page gives the game's shape from above. It has not been checked line by line against the game repository, and the game's own interfaces are not yet specified on this site.
 

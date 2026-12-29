@@ -11,6 +11,8 @@ sources:
 
 # Handshake contract
 
+Status: `draft`
+
 The whole interface between the account service and any service that trusts it. Requirement prefix: `HS`.
 
 The token answers one question: may this account open this service, and until when. It carries no in-game permissions.

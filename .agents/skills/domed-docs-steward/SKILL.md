@@ -23,7 +23,7 @@ The mission is that anyone, agent or person, can understand and build against Do
 
 Run this whenever you start work. It is the whole workflow.
 
-1. **Build.** `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` if needed, then `.venv/bin/zensical build --clean --strict`. Fix anything it reports before going on.
+1. **Build.** `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` if needed, then `python3 scripts/check-pages.py` and `.venv/bin/zensical build --clean --strict`. Fix anything it reports before going on.
 2. **Check the last publish.** `gh run list --workflow docs.yml --limit 3`. If the latest run on `main` failed, fix that first.
 3. **Read the tickets.** `gh issue list --state open`. Handle each as under "Tickets" below.
 4. **Check the sources.** `scripts/sync-status.py`. For each page reported `BEHIND`, handle it as under "Sync" below.
@@ -65,7 +65,7 @@ Stay at the right height. Copy architecture and interfaces. Leave file-by-file d
 - An interface page is done when a test suite could be written from it alone. Read each requirement and ask what the test would assert. If you cannot say, rewrite it.
 - State what is not known. A named gap is worth more than a confident guess.
 - Check every command and example by running it, or mark the page `draft`.
-- New page: add it to the navigation in `zensical.toml`, give it a `status`, and list its `sources`.
+- New page: add it to the navigation in `zensical.toml`, give it a `status` in the front matter and the matching `Status:` line under the title, and list its `sources`.
 
 ## Research
 

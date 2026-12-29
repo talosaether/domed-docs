@@ -11,6 +11,8 @@ sources:
 
 # An environment
 
+Status: `draft`
+
 An environment is one complete running copy of Domed on its own machine: the game, its own account service, its own account database, and its own gate. Environments share nothing. An account made in one does not exist in another.
 
 ## Inside one environment

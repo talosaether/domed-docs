@@ -8,6 +8,8 @@ sources:
 
 # Put a service behind the gate
 
+Status: `draft`
+
 You have a service that should open only for signed-in accounts. There are two ways, and both end at the same [check](../interfaces/handshake.md#the-check).
 
 | Way | Use it when |

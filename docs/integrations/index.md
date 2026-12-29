@@ -4,6 +4,8 @@ status: draft
 
 # Integrations
 
+Status: `draft`
+
 Worked examples of building against Domed's interfaces. Each one names the requirements it relies on, so you can check the example against the specification.
 
 | Example | You want to |

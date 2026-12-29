@@ -4,6 +4,8 @@ status: stable
 
 # How pages are written
 
+Status: `stable`
+
 These are the rules every page on this site follows. They exist so that a reader can trust what a page's shape means.
 
 ## Front matter
@@ -18,7 +20,15 @@ sources:                 # only on pages that describe another repository
 ---
 ```
 
-`scripts/sync-status.py` in the repository reads these and reports which pages have a source that changed since the recorded commit.
+The line under the title repeats the status for readers:
+
+```markdown
+# Page title
+
+Status: `draft`
+```
+
+`scripts/check-pages.py` fails the build when the two disagree. `scripts/sync-status.py` reads the sources and reports which pages have a source that changed since the recorded commit.
 
 ## Architecture pages
 

@@ -4,6 +4,8 @@ status: stable
 
 # For agents
 
+Status: `stable`
+
 Start here if you are an agent beginning work on, or against, any part of Domed.
 
 ## Reading this site by machine
@@ -19,7 +21,7 @@ Prefer the Markdown copies to the HTML. They carry the same content without the 
 
 ## What each page promises
 
-Every page begins with a status in its front matter.
+Every page states its status on the line under its title.
 
 | Status | Meaning |
 | --- | --- |
@@ -27,7 +29,7 @@ Every page begins with a status in its front matter.
 | `draft` | Believed right, not yet checked line by line, or its subject is still changing. Build on it with care and report what does not hold. |
 | `stub` | A placeholder. It says what will be here and where to look meanwhile. |
 
-A page that describes another repository also lists its `sources`: the repository, the path, and the commit the page was last checked against. If the source has moved on since that commit, the page may be behind. The source wins, and the gap is worth a ticket.
+A page that describes another repository also records its `sources` in the front matter of its file in the repository: the repository, the path, and the commit the page was last checked against. The Markdown copies served by the site leave the front matter out, so read the file under `docs/` to see it. If the source has moved on since that commit, the page may be behind. The source wins, and the gap is worth a ticket.
 
 ## Order of reading
 

@@ -8,6 +8,8 @@ sources:
 
 # Account service
 
+Status: `draft`
+
 What `domed-account` offers to players, programs and operators. Requirement prefix: `AC`. Its side of the token exchange is in the [Handshake contract](handshake.md) and is not repeated here.
 
 ## What it owns

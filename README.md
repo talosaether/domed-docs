@@ -38,6 +38,7 @@ A push to `main` builds the site in strict mode and publishes it. A pull request
 | `docs/` | The pages |
 | `zensical.toml` | Site settings and navigation |
 | `requirements.txt` | The pinned version of the site generator |
+| `scripts/check-pages.py` | Fails when a page's status line and front matter disagree. CI runs it |
 | `scripts/sync-status.py` | Reports pages whose sources have changed since they were last checked |
 | `.agents/` | The repository agent: its instructions and its memory |
 | `.github/` | The publishing workflow and the ticket forms |

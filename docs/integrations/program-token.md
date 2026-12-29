@@ -8,6 +8,8 @@ sources:
 
 # Call a service from a program
 
+Status: `draft`
+
 A job or a probe has no browser to sign in with. It holds a key of its own, trades it for a token, and sends the token with each call. This relies on [HS-30 to HS-34](../interfaces/handshake.md#programs).
 
 ## 1. Make a key and its hash

@@ -8,6 +8,8 @@ sources:
 
 # Gate proxy
 
+Status: `draft`
+
 A reverse proxy that runs the [handshake check](handshake.md#the-check) and forwards to upstreams chosen by path prefix. It puts the check in front of services that do not run it themselves. Requirement prefix: `GP`.
 
 ```mermaid

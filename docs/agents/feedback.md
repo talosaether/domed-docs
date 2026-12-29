@@ -4,6 +4,8 @@ status: stable
 
 # Report friction
 
+Status: `stable`
+
 The docs improve only when the people and agents who use them say where they failed. This page is the whole procedure.
 
 ## The loop

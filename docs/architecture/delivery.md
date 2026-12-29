@@ -11,6 +11,8 @@ sources:
 
 # Delivery
 
+Status: `draft`
+
 How a change gets from a commit to a running environment.
 
 ## Principles
