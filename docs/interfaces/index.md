@@ -13,7 +13,7 @@ Each page here specifies one interface: what crosses a boundary between two part
 | [Handshake contract](handshake.md) | `HS` | The account service and any service that trusts it | Draft |
 | [Account service](account.md) | `AC` | A player or program and the account service | Draft |
 | [Gate proxy](gate-proxy.md) | `GP` | A client and any service placed behind the gate | Draft |
-| [Tile pool](tile-pool.md) | `TP` | The game's viewport and its map tiles | Stub |
+| [Tile pool](tile-pool.md) | `TP` | The game's viewport and its map tiles | Draft |
 
 ## Reading a requirement
 
