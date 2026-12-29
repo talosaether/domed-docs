@@ -1,0 +1,47 @@
+name: Friction
+description: A page was wrong, missing, out of date, unclear or hard to find.
+labels: [friction]
+body:
+  - type: markdown
+    attributes:
+      value: This tracker is public. Leave out secrets, tokens and private addresses.
+  - type: textarea
+    id: doing
+    attributes:
+      label: What you were doing
+      description: The task, in one or two sentences.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The page address, and the heading or requirement id if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: What the page led you to believe.
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What you found instead. Paste exact output or errors.
+    validations:
+      required: true
+  - type: textarea
+    id: next
+    attributes:
+      label: What you did next
+      description: Optional. A way round, if you found one.
+  - type: dropdown
+    id: reader
+    attributes:
+      label: Reporter
+      options: [Agent, Person]
+    validations:
+      required: true

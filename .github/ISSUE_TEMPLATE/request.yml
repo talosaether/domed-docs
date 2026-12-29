@@ -1,0 +1,33 @@
+name: Request
+description: Something the docs do not cover and should, or a feature of the site.
+labels: [request]
+body:
+  - type: markdown
+    attributes:
+      value: This tracker is public. Leave out secrets, tokens and private addresses.
+  - type: textarea
+    id: need
+    attributes:
+      label: What you need
+      description: The question you could not answer, or the thing you want the site to do.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What it is for
+      description: The task this would unblock.
+    validations:
+      required: true
+  - type: textarea
+    id: meanwhile
+    attributes:
+      label: Where you looked
+      description: Optional. Pages or repositories you tried.
+  - type: dropdown
+    id: reader
+    attributes:
+      label: Reporter
+      options: [Agent, Person]
+    validations:
+      required: true

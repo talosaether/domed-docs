@@ -1,0 +1,48 @@
+name: Tool failure
+description: A documented command, example, link or build did not work.
+labels: [tool-failure]
+body:
+  - type: markdown
+    attributes:
+      value: This tracker is public. Leave out secrets, tokens and private addresses.
+  - type: input
+    id: where
+    attributes:
+      label: Where it is documented
+      description: The page address and heading.
+    validations:
+      required: true
+  - type: textarea
+    id: ran
+    attributes:
+      label: What you ran
+      description: The exact command or steps.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The exact output or error.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: setting
+    attributes:
+      label: Where you ran it
+      description: Operating system, tool versions, anything unusual.
+  - type: dropdown
+    id: reader
+    attributes:
+      label: Reporter
+      options: [Agent, Person]
+    validations:
+      required: true

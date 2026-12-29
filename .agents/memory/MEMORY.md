@@ -1,0 +1,1 @@
+- [Zensical is beta](zensical-is-beta.md) — the site generator is pinned in requirements.txt; upgrade on purpose, one version at a time

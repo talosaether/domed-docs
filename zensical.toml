@@ -1,0 +1,106 @@
+[project]
+site_name = "Domed Docs"
+site_description = "Architecture and interface documentation for Domed, written for agents and people alike."
+site_url = "https://talosaether.github.io/domed-docs/"
+repo_url = "https://github.com/talosaether/domed-docs"
+repo_name = "talosaether/domed-docs"
+edit_uri = "edit/main/docs/"
+
+nav = [
+  { "Home" = "index.md" },
+  { "Mission" = "mission.md" },
+  { "For agents" = [
+    "agents/index.md",
+    { "Report friction" = "agents/feedback.md" },
+    { "How pages are written" = "agents/conventions.md" },
+  ] },
+  { "Architecture" = [
+    "architecture/index.md",
+    { "The game" = "architecture/game.md" },
+    { "An environment" = "architecture/environment.md" },
+    { "Delivery" = "architecture/delivery.md" },
+  ] },
+  { "Interfaces" = [
+    "interfaces/index.md",
+    { "Handshake contract" = "interfaces/handshake.md" },
+    { "Account service" = "interfaces/account.md" },
+    { "Gate proxy" = "interfaces/gate-proxy.md" },
+    { "Tile pool" = "interfaces/tile-pool.md" },
+  ] },
+  { "Integrations" = [
+    "integrations/index.md",
+    { "Put a service behind the gate" = "integrations/gate-a-service.md" },
+    { "Call a service from a program" = "integrations/program-token.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+features = [
+  "content.action.edit",
+  "content.action.view",
+  "content.action.copy",
+  "content.code.annotate",
+  "content.code.copy",
+  "content.footnote.tooltips",
+  "content.tabs.link",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.plugins.llmstxt]
+markdown_description = "Every page is also served as Markdown at the links below, and the whole site as one file at llms-full.txt. Start with the For agents section. Report anything wrong, missing or hard to use at https://github.com/talosaether/domed-docs/issues/new/choose"
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"For agents" = ["agents/*.md"]
+"Architecture" = ["architecture/*.md"]
+"Interfaces" = ["interfaces/*.md"]
+"Integrations" = ["integrations/*.md"]
+"About" = ["index.md", "mission.md"]
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tasklist.custom_checkbox = true
