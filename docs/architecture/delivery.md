@@ -19,6 +19,9 @@ sources:
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
     commit: 320dd5a0
+  - repo: talosaether/domed
+    path: scripts/fleet-status/read.mjs
+    commit: 320dd5a0
 ---
 
 # Delivery
@@ -69,6 +72,7 @@ flowchart TB
   publish -. "publish only" .-> digest[A digest to try in the sandbox]
   staging -. "no digest given" .-> sandbox[Deploy to the sandbox]
   digest -.-> sandbox
+  sandbox -. "measured, then promoted" .-> staging
 ```
 
 ### Before a merge
@@ -106,16 +110,62 @@ Releases run one at a time and are never stopped halfway for a newer one. A rele
 
 A sandbox deploy is started by itself and not by a release. With no digest it runs what staging last deployed successfully. With a digest it also needs the commit to build the web client from, so that both halves of the game are known. A sandbox deploy also picks the game's settings and can empty the world first. Staging's world is never emptied by a deploy.
 
+### Promoting what the sandbox measured
+
+A release puts the newest commit on staging. A promotion puts a server image there that the sandbox has already run and measured, even when `main` has moved on since.
+
+1. **Publish.** Start a release that publishes and stops. It gives a digest and the commit it was built from.
+2. **Try it.** Deploy that digest and commit to the sandbox, on a world made from one of the game's own sandbox profiles.
+3. **Measure it.** Let the server settle, then take a measurement record with the game's status reader. Reading about five minutes after the deploy ends avoids counting the start-up work.
+4. **Post the record** as a comment on an issue or pull request in the game's repository.
+5. **Promote.** Start a staging deploy in promote mode, with the digest and the address of that comment.
+
+The rest is an ordinary staging deploy, with the same copy of the event log and the same smoke test. The deployment is recorded with a link to the measurement.
+
+#### The measurement record
+
+It is one JSON block. The status reader prints it, and a person supplies the first two rows and the time the deploy ended.
+
+| Field | What it says |
+| --- | --- |
+| `run` | Which sandbox deploy was measured |
+| `board` | A signature of the layout of the world |
+| `image`, `seed` | The server's digest, and the hash of the world it started from |
+| `tuple` | What the machine was running: system and tool versions, the image and the commit |
+| `cpu2m`, `step_ms`, `steal2m`, `majfault` | Processor load, the time one step of the world takes, processor time lost to other machines, and the rate of memory page faults |
+| `hot` | Five counts of the busiest work in one step |
+| `offset_s`, `read` | Seconds since the deploy ended, and when the reading was taken |
+
+#### What is refused
+
+All of these are checked before staging is touched:
+
+- The comment is not in the game's repository, cannot be read, or was not written by an owner, member or collaborator.
+- It does not hold exactly one JSON block.
+- The record has a missing field or a value of the wrong kind. Records made before a field was required are refused too.
+- The record's image is not the digest being promoted.
+- The world was the server's built-in one, or a copy of staging's. A measurement must name a world that can be made again.
+- The commit is not on `main`. It need not be the newest.
+
+#### What is not checked
+
+- **Whether the numbers are good.** A complete record of a slow server passes. A person reads the numbers and decides.
+- **How old the measurement is.** Its age, and how many commits `main` has moved since, are written in the run's log and refuse nothing.
+- **That the image was built from that commit.** Both are typed in when the sandbox is deployed, and nothing compares them. Take the pair from the same release.
+
+#### What goes to staging
+
+The server is the same image the sandbox ran. The web client is built again for staging's address, from the measured commit. Staging's deploy files and game settings also come from that commit, so promoting an older commit brings its older settings back. The sandbox's profile and world stay in the sandbox.
+
 ### Going back
 
 A rollback is a staging deploy of an older server digest, taken from the recorded deployments. Three things to know before starting one:
 
 - It skips the check that the commit is the newest.
-- The digest names the server only. The web client is built again from the commit the rollback is started from.
+- The digest names the server only. The web client is built again from the commit the rollback is started from. A promotion does not have this gap.
 - The world does not go back. The older server runs on the event log as it is now.
 
 ## Not yet on this site
 
 - How machines are provisioned.
 - Backup and restore.
-- How a server image tried in the sandbox is promoted to staging with its measurements attached.
