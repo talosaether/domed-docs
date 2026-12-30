@@ -9,19 +9,19 @@ sources:
     commit: 22bfed7
   - repo: talosaether/domed
     path: .github/workflows/pr-gate.yml
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: .github/workflows/ci.yml
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: .github/workflows/deploy-staging.yml
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: scripts/fleet-status/read.mjs
-    commit: 320dd5a0
+    commit: 0ee08405
 ---
 
 # Delivery
@@ -56,8 +56,7 @@ flowchart LR
 
 The game's deploy starts these images when an environment is armed. What each side owes the other is the [Deploy interface](../interfaces/deploy.md). Only the sandbox can be armed today.
 
-!!! note "Planned, not yet built"
-    The deploy is to look up the newest published account and gate images when it runs, and start them by digest. No person or agent carries a digest from one repository to another. A deploy can pin an older digest for one run to roll back.
+An armed deploy looks up the newest published account and gate images when it runs, and starts them by digest. No person or agent carries a digest from one repository to another. So a push to `main` in either repository reaches the sandbox at its next armed deploy, whatever that deploy was for. A deploy can be given an older digest for one run, to go back. See [which build a deploy takes](../interfaces/deploy.md#which-build-a-deploy-takes).
 
 ## The game
 
@@ -82,7 +81,7 @@ Every pull request runs two checks, and both must pass before it can merge:
 | Check | What it covers |
 | --- | --- |
 | `pr-gate` | Documentation, deploy scripts and the repository's own rules |
-| `docker-build` | The server and web images build and behave, and the account services work with accounts off and on. Nothing is published |
+| `docker-build` | The server and web images build and behave, the account services work with accounts off and on, and the tile pool runs within its memory limit. Nothing is published |
 
 The full test suite and the type checks are not among them. They are run on the developer's side before a merge.
 
@@ -91,7 +90,7 @@ The full test suite and the type checks are not among them. They are run on the 
 | Part | Built | Named by |
 | --- | --- | --- |
 | Server | Once for each release, and published as `ghcr.io/talosaether/domed-server` with the commit id and `main` as tags | Its digest |
-| Web client | Again in every deploy, because the environment's address is built into it | The commit it was built from |
+| Web client | Again in every deploy, because the environment's address is built into it, and in the sandbox the path of the tile pool | The commit it was built from |
 
 So one server image can run in every environment, and a web client belongs to one.
 
@@ -108,7 +107,7 @@ Releases run one at a time and are never stopped halfway for a newer one. A rele
 
 ### Deploying to the sandbox
 
-A sandbox deploy is started by itself and not by a release. With no digest it runs what staging last deployed successfully. With a digest it also needs the commit to build the web client from, so that both halves of the game are known. A sandbox deploy also picks the game's settings and can empty the world first. Staging's world is never emptied by a deploy.
+A sandbox deploy is started by itself and not by a release. With no digest it runs what staging last deployed successfully. With a digest it also needs the commit to build the web client from, so that both halves of the game are known. The commit must be new enough to hold the [tile pool](../interfaces/tile-pool.md), which runs from the server image. A sandbox deploy also picks the game's settings and can empty the world first. Staging's world is never emptied by a deploy.
 
 ### Promoting what the sandbox measured
 
