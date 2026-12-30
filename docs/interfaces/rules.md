@@ -11,7 +11,7 @@ sources:
     path: packages/game/src/siphon.ts
     commit: 78aa7b2a
   - repo: talosaether/domed
-    path: packages/game/src/seed.ts
+    path: packages/server/src/config-file.ts
     commit: 78aa7b2a
   - repo: talosaether/domed
     path: packages/contracts/src/config.ts
@@ -36,7 +36,7 @@ Players hold towers, towers make drones, and drones are the only currency: they 
 Orders are sent as [commands](game-server.md#sending-a-command). What happens is written down as [events](events.md). This page says when an event is made and with what numbers. The events page says what each one then does to the world.
 
 !!! note "What this draft rests on"
-    This page was written from the game's source. The rules below were then written again as a separate program, which predicted what servers started from that source would do. It matched them on production, travel times, landings, level changes, upgrades, captures and automatic defense, over more than 2,500 events and a set of exact boundary cases. How single drones see and chase each other was read from the source and not measured. The rest of what was not seen is under [Not specified](#not-specified).
+    This page was written from the game's source. The rules below were then written again as a separate program, which predicted what servers started from that source would do. It matched them on production, travel times, landings, level changes, upgrades, captures and automatic defense, over more than 2,500 events and a set of exact boundary cases. The [example](#an-example) settings were run too, and the numbers worked out from them were seen. How single drones see and chase each other was read from the source and not measured. What else was not seen is under [Not specified](#not-specified).
 
 ## Words used here
 
@@ -48,29 +48,86 @@ Orders are sent as [commands](game-server.md#sending-a-command). What happens is
 | Neutral | A tower nobody owns |
 | Rival | Any other player. There are no alliances |
 | Tick | The moment all towers make drones, every `tickIntervalSeconds` |
-| Sweep | The moment landings and automatic defense are worked out, about once a second |
+| Sweep | The moment landings and automatic defense are worked out, many times between ticks |
 
-## The numbers
+## The settings
 
-The numbers belong to the running server and can change without the rules changing. Read them from [`/config`](game-server.md#other-reads). These are the values the source ships with.
+The rules use numbers that whoever runs a server can change. This page names each one and does not give the values any Domed server plays by. Read those from [`/config`](game-server.md#other-reads) on the server in question.
 
-| Setting | Value | Meaning |
+### Where to change them
+
+The settings are one JSON file. `SPIKE_CONFIG_PATH` tells the server where it is. Without it, the server uses the values built into its source, `packages/game/src/seed.ts`. An environment's own file is kept in the game repository with that environment's deploy files.
+
+A change takes effect when the server is started again. A file that cannot be read, or that breaks a condition below, stops the server from starting.
+
+### An example
+
+!!! note "Made-up values"
+    These values are valid and make the examples on this page easy to follow. They are not the game's balance.
+
+```json
+{
+  "shardId": "region-1",
+  "origin": { "lat": 0, "lng": 0 },
+  "neighbors": [],
+  "tickIntervalSeconds": 10,
+  "droneSpeedMetersPerSecond": 20,
+  "droneStreamRatePerSecond": 5,
+  "autoPatrolOnThreat": true,
+  "initialClaimDroneCount": 1,
+  "towerLevels": [
+    { "level": 0, "minDrones": 0, "radiusMeters": 0, "bodyRadiusMeters": 8, "baseProductionPerTick": 1, "siphonRatePerTick": 0, "maxDrones": 100, "maxPatrol": 10, "basePatrol": 1, "upgradeCost": 0 },
+    { "level": 1, "minDrones": 50, "radiusMeters": 40, "bodyRadiusMeters": 12, "baseProductionPerTick": 2, "siphonRatePerTick": 4, "maxDrones": 300, "maxPatrol": 30, "basePatrol": 4, "upgradeCost": 40 },
+    { "level": 2, "minDrones": 200, "radiusMeters": 80, "bodyRadiusMeters": 20, "baseProductionPerTick": 5, "siphonRatePerTick": 8, "maxDrones": 1000, "maxPatrol": 100, "basePatrol": 8, "upgradeCost": 150 }
+  ],
+  "resourcePools": [
+    { "resourcePoolId": "pool-example", "geo": { "lat": 0.0005, "lng": 0 }, "radiusMeters": 50, "siphonMultiplier": 1 }
+  ]
+}
+```
+
+| Setting | What it changes |
+| --- | --- |
+| `shardId`, `origin`, `neighbors` | Which part of the world this is. Not balance |
+| `tickIntervalSeconds` | Seconds from tick to tick. Lower makes every tower produce faster |
+| `droneSpeedMetersPerSecond` | How fast drones fly |
+| `droneStreamRatePerSecond` | How many drones of a stream leave, and land, each second |
+| `autoPatrolOnThreat` | Whether towers raise patrols [by themselves](#automatic-defense) |
+| `initialClaimDroneCount` | Required, but no rule reads it. A claim always starts with 1 drone |
+| `resourcePools` | Where the pools are, how wide, and how rich (`siphonMultiplier`) |
+
+`townId` may also be there. No rule reads it. Each row of `towerLevels` sets one level:
+
+| Field | What it changes |
+| --- | --- |
+| `minDrones` | Sets the [floor](#levels) that holds the level, and what automatic defense may spend |
+| `radiusMeters` | The tower's reach: the pools it draws on, and how far its patrol flies |
+| `bodyRadiusMeters` | The size of the tower itself, where drones launch, land and hit |
+| `baseProductionPerTick` | What it makes with no pool |
+| `siphonRatePerTick` | The most it draws from one pool, before `siphonMultiplier` |
+| `maxDrones` | The limit on drones inside. `null`: none |
+| `maxPatrol` | The limit on its patrol. `null`: none |
+| `basePatrol` | The patrol automatic defense keeps with no threat |
+| `upgradeCost` | The price of reaching this level, in drones |
+
+The file must meet these conditions:
+
+- The first row is level 0 with `minDrones` 0. After it, `level` and `minDrones` rise from each row to the next.
+- `basePatrol` is not over the same row's `maxPatrol`.
+- Each level can be bought: its `upgradeCost` plus its floor is not over the `maxDrones` of the row before.
+- `initialClaimDroneCount` fits the `maxDrones` of the highest row whose `minDrones` it reaches.
+
+### What the file cannot change
+
+Some values are fixed in the source, and changing one means changing the code. This page uses these names for them:
+
+| Name here | Meaning | In the source |
 | --- | --- | --- |
-| `tickIntervalSeconds` | 15 | Seconds from tick to tick |
-| `droneSpeedMetersPerSecond` | 10 | How fast a stream flies |
-| `droneStreamRatePerSecond` | 10 | Drones leaving, and landing, each second |
-| `autoPatrolOnThreat` | `true` | Whether towers [defend themselves](#automatic-defense) |
-
-`towerLevels` has one row for each level:
-
-| `level` | `minDrones` | `radiusMeters` | `bodyRadiusMeters` | `baseProductionPerTick` | `siphonRatePerTick` | `maxDrones` | `maxPatrol` | `basePatrol` | `upgradeCost` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 0 | 0 | 10 | 1 | 0 | 150 | 20 | 2 | 0 |
-| 1 | 100 | 50 | 17 | 1 | 2 | 400 | 60 | 5 | 50 |
-| 2 | 300 | 100 | 23 | 3 | 5 | 900 | 150 | 10 | 100 |
-| 3 | 700 | 175 | 30 | 7 | 10 | 2,000 | 300 | 15 | 500 |
-
-`upgradeCost` is the price of reaching that row's level. `maxDrones` and `maxPatrol` may be `null`, which means no limit. `/config` also serves `initialClaimDroneCount` and may serve `townId`. No rule reads either.
+| Contact distance | How near two rival drones must come to meet | `CONTACT_METERS` |
+| Sight | How far a patrol drone sees | `DETECT_METERS` |
+| Warning distance | How far it warns its own side | `NEIGHBOR_METERS` |
+| Chase limit | How far from its tower a patrol drone may go. It grows with the tower's `radiusMeters` | `chaseLeash` and `CHASE_STRETCH_METERS` |
+| Chase speed | How much faster than a stream it chases | `CHASE_SPEED_FACTOR` |
 
 Distances are in meters on the flat plane that [tower positions](game-server.md#tower) use. From `origin`, one degree of latitude is 111,320 m, and one degree of longitude is that times the cosine of the origin's latitude.
 
@@ -140,13 +197,12 @@ A level's **floor** is the fewest drones inside that hold it. It is the larger o
 - the `minDrones` of the level below, and
 - its own `minDrones` less its own `maxPatrol`.
 
-With the values above:
+With the [example](#an-example) settings:
 
 | Level | Floor | Price | Drones inside needed to buy it |
 | --- | --- | --- | --- |
-| 1 | 40 | 50 | 90 |
-| 2 | 150 | 100 | 250 |
-| 3 | 400 | 500 | 900 |
+| 1 | 20 | 40 | 60 |
+| 2 | 100 | 150 | 250 |
 
 | Id | Requirement |
 | --- | --- |
@@ -170,7 +226,7 @@ A server started with changed level settings goes through its owned towers once 
 | RL-26 | A stream must not be stopped or turned. It flies on when its sender falls. |
 | RL-27 | A stream must pass over towers on its way without touching them. Only [a patrol or another stream](#fights-in-the-air) can stop its drones. |
 
-Two towers 100 m apart, level 1 and level 2, are 100 − 17 − 23 = 60 m apart from edge to edge. The first drone is due after 6 seconds, and the last of 30 is due 2.9 seconds later. Each lands at the first sweep after it is due.
+With the example settings, two towers 100 m apart, level 1 and level 2, are 100 − 12 − 20 = 68 m apart from edge to edge. The first drone is due after 3.4 seconds, and the last of 30 is due 5.8 seconds after that. Each lands at the first sweep after it is due.
 
 ## Landing
 
@@ -185,13 +241,13 @@ Each sweep lands the drones that are due. What they do depends on who owns the t
 | RL-32 | On a neutral tower, the landing drones must take it in the same way, all of them left over. |
 | RL-33 | Streams due in the same sweep must land in order of their first drone's arrival, and then of `transferId`. |
 
-So a stream of 56 against a tower with 21 inside and 20 in its patrol leaves the attacker holding it with 15. A stream of exactly 41 leaves it neutral, for anyone to claim.
+So a stream of 45 against a tower with 20 inside and 10 in its patrol leaves the attacker holding it with 15. A stream of exactly 30 leaves it neutral, for anyone to claim.
 
 A tower that falls loses its level, its patrol, its patrol orders and its rally. The new owner gets none of them.
 
 ## The patrol
 
-A patrol flies in a ring around its tower. The ring runs from 5 m outside the tower's body to 5 m inside its `radiusMeters`, and is at least 10 m wide. It fights what it [meets](#fights-in-the-air).
+A patrol flies in a ring around its tower. The ring runs from just outside the tower's body to just inside its `radiusMeters`. A tower with little or no radius still has a narrow ring. It fights what it [meets](#fights-in-the-air).
 
 | Id | Requirement |
 | --- | --- |
@@ -200,7 +256,7 @@ A patrol flies in a ring around its tower. The ring runs from 5 m outside the to
 | RL-36 | It must then at once move the patrol toward the stored target, or this level's `maxPatrol` if that is smaller, as far as the drones inside allow under RL-02. A patrol over it must be called back inside. |
 | RL-37 | Both orders must move drones even when that drops the tower's level. |
 
-Drones called back are never lost, so they can take a tower over its `maxDrones`. It then makes nothing, and no more can land, until it is under again.
+Drones called back are never lost, so today they can take a tower over its `maxDrones`. It then makes nothing, and no more can land, until it is under again.
 
 ## Automatic defense
 
@@ -212,7 +268,7 @@ At each sweep, after the landings, every owned tower looks after its patrol. Two
 - the drones left in every rival stream whose straight path crosses this tower's `radiusMeters`, and
 - the largest rival patrol that can reach this tower, or whose tower's radius overlaps this one's.
 
-A patrol can reach a tower when the distance between the centers is at most the patrol's chase limit, given [below](#fights-in-the-air), plus this tower's `bodyRadiusMeters` plus 5 m. The tower is **in contact** when such a patrol exists or a rival stream is on its way to it.
+A patrol can reach a tower when the distance between the centers is at most the patrol's [chase limit](#what-the-file-cannot-change), plus this tower's `bodyRadiusMeters`, plus the contact distance. The tower is **in contact** when such a patrol exists or a rival stream is on its way to it.
 
 **The allowance** is how many drones it may spend on this. It is the larger of the drones inside over its level's `minDrones`, and, in contact only, the threat less its patrol. RL-02 still holds.
 
@@ -243,28 +299,28 @@ Every fight is one for one. Level, stance and numbers change who meets whom, and
 
 | Id | Requirement |
 | --- | --- |
-| RL-43 | Two rival drones that come within 5 m of each other must both be lost at once. One drone meets at most one other in a step. |
+| RL-43 | Two rival drones that come within the contact distance of each other must both be lost at once. One drone meets at most one other in a step. |
 | RL-44 | Drones of one player must never fight each other. |
-| RL-45 | A patrol drone within 2.5 m of a rival tower's body must be lost and remove one drone inside. The tower's own patrol does not shield it from this. |
+| RL-45 | A patrol drone within half the contact distance of a rival tower's body must be lost and remove one drone inside. The tower's own patrol does not shield it from this. |
 | RL-46 | When a patrol drone removes the last drone inside, the tower must become neutral, and any patrol it still has is lost with it. |
-| RL-47 | A patrol drone within 2.5 m of the body of a neutral tower with no drones must move inside, and its owner must take the tower at level 0. |
+| RL-47 | A patrol drone within half the contact distance of the body of a neutral tower with no drones must move inside, and its owner must take the tower at level 0. |
 
 A tower with none inside and a patrol still flying is not hit by RL-45. Its patrol must be beaten first.
 
 A patrol does not aim for towers. It wears down a rival tower only when its ring, or a chase, passes over it. A patrol that empties one this way usually takes it a moment later by RL-47.
 
-The server moves drones ten times a second. A patrol drone behaves like this:
+A patrol drone behaves like this:
 
 | | |
 | --- | --- |
-| It sees a rival drone | Under 35 m away |
-| It warns its neighbors | Its own side's drones within 20 m, passed on from drone to drone and fading |
-| How many give chase | As many as the rival drones within 35 m of the spot, and one more |
-| How fast | 1.5 times `droneSpeedMetersPerSecond`, with up to 15% either way between drones |
-| How far from its tower | The chase limit: the larger of `radiusMeters` and `bodyRadiusMeters` + 20 m, plus 65 m |
-| It gives up | 1.5 to 2.1 seconds after the last sighting |
+| It sees a rival drone | Within its sight |
+| It warns its neighbors | Its own side's drones within the warning distance, passed on from drone to drone and fading |
+| How many give chase | As many as the rival drones near the spot, and one more |
+| How fast | At the chase speed, a little faster or slower from drone to drone |
+| How far from its tower | Up to the chase limit |
+| It gives up | A moment after the last sighting |
 
-With the values above, the chase limit is 95, 115, 165 and 240 m for levels 0 to 3. The drones of a stream see nothing and never leave their path.
+The drones of a stream see nothing and never leave their path.
 
 ## Signs
 
@@ -279,8 +335,8 @@ With the values above, the chase limit is 95, 115, 165 and 240 m for levels 0 to
 | Moment | How often | In this order |
 | --- | --- | --- |
 | Tick | Every `tickIntervalSeconds` | Landings, automatic defense, production, rally streams, level changes |
-| Sweep | About every second | Landings, automatic defense |
-| Step | Ten times a second | Drones move, then fights |
+| Sweep | Many times between ticks | Landings, automatic defense |
+| Step | Many times between sweeps | Drones move, then fights |
 | Order | When it arrives | One at a time, never in the middle of the others |
 
 | Id | Requirement |
@@ -291,9 +347,10 @@ A tick or sweep that finds the server busy is skipped, not queued. The next swee
 
 ## Not specified
 
+- **Behavior that may change.** Two results on this page look unintended and have been reported to the game: a recalled patrol can take a tower over `maxDrones`, as can one large landing that captures a tower (RL-31, RL-36), and a tower can fall while its patrol still flies (RL-46). Do not build on either.
 - **Who wins a race.** Whether a patrol catches a stream before it lands depends on where each drone is flying. The one-for-one exchange makes the totals certain, and the place of the fight is not.
-- **Not measured in a run:** RL-43's 5 m, the 2.5 m of RL-45 and RL-47, and the table of how a patrol drone behaves. These were read from the source, and the game's own tests of them passed.
-- **Not seen on a running server:** RL-33 and the lost patrol of RL-46, which were checked by calling the rules directly, and the skipped tick, which was read.
+- **Not measured in a run:** the distances in RL-43, RL-45 and RL-47, and the table of how a patrol drone behaves. These were read from the source, and the game's own tests of them passed.
+- **Not seen on a running server:** RL-33, which was checked by calling the rules directly, and the skipped tick, which was read. The lost patrol of RL-46 was seen only with settings made to force it.
 - **What a real photo check will refuse.** None exists.
 - **Two towers equally near a rally point.** Which one is picked is not promised.
 - **How the two stances fly.** `gas` spreads the patrol over its ring and `perimeter` holds it near the edge. The paths are not on this site.

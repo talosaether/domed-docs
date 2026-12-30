@@ -415,6 +415,7 @@ These are the settings a client can notice. The server reads them from the envir
 | `PORT` | `8787` | The port |
 | `SPIKE_ACCOUNT_ISSUER`, `SPIKE_ACCOUNT_JWKS_URL`, `SPIKE_ACCOUNT_AUDIENCE` | none | All three together choose account mode |
 | `SPIKE_AUTH_SECRET` | none | Chooses shared secret mode |
+| `SPIKE_CONFIG_PATH` | none | The file with the balance settings. None: the values built into the source. See [Rules of the game](rules.md#the-settings) |
 | `SPIKE_COMPRESS` | on | `0` turns gzip off |
 | `EVENTS_MAX_BATCH` | `1000` | The cap on one page of events |
 | `SPIKE_REPLAY_MAX_SPAN` | `20000` | The most events `state-hash?replay=1` replays |
