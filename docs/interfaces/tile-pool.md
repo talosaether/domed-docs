@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: packages/tiles
-    commit: 91d2adcc
+    commit: 320dd5a0
 ---
 
 # Tile pool
@@ -20,7 +20,7 @@ flowchart LR
 ```
 
 !!! note "What this draft rests on"
-    This page was written from the package's source and the scenario files beside its tests. The example bodies were written from the source and were not captured from a running service. The package is still being built, so the settings and limits here can change. See [Not specified](#not-specified).
+    This page was written from the package's source and the scenario files beside its tests. The package's own tests passed at the commit named above. The health body of a service that has just started, the `503` body for an unreachable upstream, and the refusal of a bad setting were seen on a running service. Tile answers were not. The package is still being built, so the settings and limits here can change. See [Not specified](#not-specified).
 
 ## What is settled
 
@@ -44,6 +44,7 @@ flowchart LR
 | Cold | Not held. The upstream must be read to answer |
 | Stale | Held, and fetched 30 days ago or more |
 | Walk | The upstream reads that answer one address: the archive's header, its directories, then the tile |
+| Turn | Leave to have one request open at the upstream. See [Turns at the upstream](#turns-at-the-upstream) |
 
 ## Routes
 
@@ -112,7 +113,7 @@ The reasons:
 | Reason | Meaning |
 | --- | --- |
 | `upstream` | An upstream read failed: no connection, a failing status, a redirect, an answer without a byte range, or an answer of the wrong length |
-| `deadline` | The upstream did not answer within the deadline |
+| `deadline` | The upstream did not answer within the deadline, or the time ran out while waiting for a [turn](#turns-at-the-upstream) |
 | `archive` | The archive cannot be served, or one tile in it cannot: it is not PMTiles with gzip vector tiles, an answer has no strong ETag, something is over a [limit](#limits), or a tile does not open as gzip |
 | `pool` | The pool could not be read or written |
 
@@ -141,11 +142,15 @@ An entry is fresh for 30 days, 2,592,000,000 ms, counted from when it was fetche
 | Id | Requirement |
 | --- | --- |
 | TP-27 | A stale entry must be answered at once from the pool. The answer must not wait on the upstream. |
-| TP-28 | An ask for a stale entry must start one refresh behind the answer. Asks that arrive together for one stale entry must share one refresh. |
+| TP-28 | An ask for a stale entry must start one refresh behind the answer, unless TP-66 forbids it. Asks that arrive together for one stale entry must share one refresh. |
 | TP-29 | A refresh that brings new bytes must replace the tile. The next ask must answer the new bytes with no upstream request. |
-| TP-30 | A refresh that fails must change nothing. The entry stays stale, and the next ask must answer it and start a refresh again. |
+| TP-30 | A refresh that fails must change nothing. The entry stays stale, and the next ask must answer it and start a refresh again, within TP-66. |
 | TP-31 | A refresh that finds the archive no longer holds a held tile must keep the tile, and the entry must be fresh again. |
 | TP-32 | A stale absence must answer `204`, and its refresh must replace it with the tile if the archive now holds one. |
+| TP-66 | No more than two refreshes may exist at once, counting ones that wait for a turn. A stale entry asked for while two exist must be answered from the pool, get no refresh and stay stale. |
+| TP-67 | A refresh that ends, in success or failure, must make room for another. The next ask for an entry that is still stale must then start its refresh. |
+
+Two is not a setting. Nobody waits on a refresh, so a map full of old tiles must not hold up the asks that have no tile to show.
 
 ## The ceiling
 
@@ -167,8 +172,18 @@ An entry is fresh for 30 days, 2,592,000,000 ms, counted from when it was fetche
 | TP-41 | A `200` answer must be taken only when it declares a length no longer than the range asked for. Any other `200` must fail the ask with the reason `upstream`: the host serves no byte ranges. |
 | TP-42 | A `206` answer longer than the range asked for, or a tile or directory answer shorter than it, must fail the ask with the reason `upstream`. |
 | TP-43 | The deadline must cover the whole walk and not each read. When it passes, the ask must fail with the reason `deadline` and the open request must be dropped. |
-| TP-44 | When the archive changes under the pool, shown by a new ETag or by a `416` for a range past the header, the pool must read the archive again from its header and answer from the new archive. |
+| TP-44 | When the archive changes under the pool, shown by a new ETag or by a `416` for a range past the header, the pool must read the archive again from its header and answer from the new archive. A new ETag counts only on an answer that could otherwise be taken: one that fails under TP-39, TP-41 or with any other failing status must fail the ask with the reason `upstream`, whatever its ETag. |
 | TP-45 | An archive whose header says its tiles are not gzip vector tiles must fail the ask with the reason `archive`, and no tile may be read from it. |
+
+### Turns at the upstream
+
+The pool holds back how much it asks of the upstream at once. A request that finds no turn free waits in one line.
+
+| Id | Requirement |
+| --- | --- |
+| TP-63 | The upstream must never have more requests open from the service than `SPIKE_TILES_UPSTREAM_PARALLEL`, whatever they are for. Reads of the header and the directories, and refreshes, take turns too. |
+| TP-64 | Turns must go in the order they were asked for. |
+| TP-65 | The wait for a turn must count toward the deadline of TP-43. An ask whose time runs out in the line must answer `503` with the reason `deadline`, and the request that was waiting must never be sent. |
 
 ### Limits
 
@@ -190,9 +205,10 @@ These are not settings.
 | TP-47 | `GET /tiles/health` must answer `503` when `upstream.state` or `pool.state` is `down`, and `200` otherwise. Both carry the health body as `application/json`. |
 | TP-48 | A health request must cause no upstream request. The states are what the last read and the last pool call said. |
 | TP-49 | A service that has read nothing from the upstream must report `upstream.state` as `unknown` and answer `200`. |
-| TP-50 | A walk that fails must set `upstream.state` to `down` with its reason, and the next walk that succeeds must set it to `up`. This includes a walk made for a refresh. |
+| TP-50 | A walk that fails, other than as in TP-51 or TP-68, must set `upstream.state` to `down` with its reason, and the next walk that succeeds must set it to `up`. This includes a walk made for a refresh. |
 | TP-51 | A failure that belongs to one tile must leave `upstream.state` alone: a tile over a limit, or one that does not open as gzip. It must still add one to `failures.archive`. |
 | TP-52 | An ask answered without an upstream request must leave `upstream.state` and its `at` alone. |
+| TP-68 | A walk whose time runs out while it waits for a turn must leave `upstream.state` alone. It must still add one to `failures.deadline` and to `lineDeadlines`. |
 | TP-53 | A pool call that fails must set `pool.state` to `down`. It must stay `down` until the same kind of call succeeds: a failed store is cleared by a store that works, not by a read or a health check. |
 | TP-54 | When the pool cannot say how much it holds, health must answer `503` with `pool.state` `down` and `held.bytes` `null`. |
 
@@ -212,6 +228,7 @@ The health body:
 | `counts.stale` | number | Those of them whose entry was stale |
 | `counts.fetches` | number | Walks started. Asks that share one count it once |
 | `counts.failures` | object | Failures by reason: `upstream`, `deadline`, `archive`, `pool` |
+| `counts.lineDeadlines` | number | Those of `failures.deadline` that waited for a turn on the way. It climbs when the line is long, and stands still when only the upstream is slow |
 | `counts.evictions` | number | Entries the ceiling dropped |
 | `counts.decodeFailures` | number | Held tiles that would not open for a client that does not accept gzip |
 | `startedAt` | number | When the process started, in ms since the epoch |
@@ -222,11 +239,11 @@ Every count starts at zero with the process.
 {
   "upstream": {"state": "unknown"},
   "pool": {"state": "up", "at": 1798588800000},
-  "held": {"bytes": 16384, "ceilingBytes": 1073741824},
+  "held": {"bytes": 24576, "ceilingBytes": 1073741824},
   "counts": {
     "asks": 0, "held": 0, "stale": 0, "fetches": 0,
     "failures": {"upstream": 0, "deadline": 0, "archive": 0, "pool": 0},
-    "evictions": 0, "decodeFailures": 0
+    "lineDeadlines": 0, "evictions": 0, "decodeFailures": 0
   },
   "startedAt": 1798588800000
 }
@@ -243,7 +260,8 @@ The service reads its settings from the environment. A blank value counts as uns
 | `SPIKE_TILES_POOL_CEILING_MB` | `1024` | A whole number from 16 to 1048576 | The ceiling, in MB of 1,048,576 bytes |
 | `SPIKE_TILES_PORT` | `8791` | A whole number from 0 to 65535 | The port. At `0` the system picks one |
 | `SPIKE_TILES_MAX_ZOOM` | `15` | A whole number from 0 to 26 | The deepest zoom the tile route accepts |
-| `SPIKE_TILES_UPSTREAM_DEADLINE_MS` | `10000` | A whole number from 1 to 2147483647 | How long one walk may take |
+| `SPIKE_TILES_UPSTREAM_DEADLINE_MS` | `10000` | A whole number from 1 to 2147483647 | How long one walk may take, waits for a turn included |
+| `SPIKE_TILES_UPSTREAM_PARALLEL` | `8` | A whole number from 1 to 64 | The most requests open at the upstream at once |
 
 | Id | Requirement |
 | --- | --- |
@@ -270,5 +288,5 @@ The service listens on every interface.
 - **Conditional requests.** A tile answer carries no `ETag` and no `Last-Modified`.
 - **Where it runs.** The public address of the tile pool, and what sits in front of it, are not on this site.
 - **The settings' names.** They carry the game repository's working prefix, `SPIKE_`. The source does not say whether that prefix is permanent.
-- **What is still being built.** The source's scenario files describe further work on how the pool reads its upstream. Requirements TP-38 to TP-45 and the [limits](#limits) are the most likely to change.
+- **What is still being built.** The source's scenario files describe further work on how the pool reads its upstream. Requirements TP-38 to TP-45, TP-63 to TP-68 and the [limits](#limits) are the most likely to change.
 - **The wording of each `<detail>`** in a log line. The scenario files beside the package's tests in the game repository are the source.

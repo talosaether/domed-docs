@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: deploy/plygrnd
-    commit: 78aa7b2a
+    commit: 320dd5a0
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
     commit: 78aa7b2a
