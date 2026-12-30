@@ -47,7 +47,7 @@ flowchart TB
   gate --> web
   gate --> server
   server --> log
-  web -. map tiles .-> tiles
+  front -. map tiles .-> tiles
   tiles -. on a miss .-> upstream
 ```
 

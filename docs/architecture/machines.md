@@ -3,19 +3,19 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: infra/staging
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: deploy/plygrnd/cloud-init.yml
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: deploy/ops/cloud-init.yml
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: deploy/fleet
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: docs/plygrnd-sandbox.md
-    commit: 320dd5a0
+    commit: 0ee08405
 ---
 
 # The machines
@@ -30,7 +30,7 @@ Setting up a machine and deploying to it are separate jobs. Setup makes an empty
 
 | Machine | Runs | How it is made |
 | --- | --- | --- |
-| Sandbox | The game, and the account services when armed | By hand, from a first-boot file and written steps |
+| Sandbox | The game, the tile pool, and the account services when armed | By hand, from a first-boot file and written steps |
 | Staging | The game | By OpenTofu, from files in the game's repository |
 | Operations | Monitoring of all three, and no part of the game | By hand, from its own first-boot file |
 
@@ -101,6 +101,7 @@ Everything that lives in an environment lives on its machine's disk:
 | The event log, and with it the world | The next deploy starts a new world |
 | The accounts, if the environment was ever armed | Everyone registers again |
 | The certificate | The TLS front orders a new one |
+| The map tiles, where there is a tile pool | They are fetched again as players ask for them |
 
 Copies the staging deploy makes of the event log are on the same disk and go with it. The staging world is disposable by decision.
 

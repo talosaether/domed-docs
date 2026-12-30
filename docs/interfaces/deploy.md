@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: deploy/plygrnd
-    commit: 320dd5a0
+    commit: 0ee08405
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
-    commit: 78aa7b2a
+    commit: 0ee08405
   - repo: talosaether/domed-account
     path: Dockerfile, .github/workflows/ci.yml
     commit: 22bfed7
@@ -24,10 +24,10 @@ The game's repository deploys every environment. The account service and the gat
 What the two services do once they run is on their own pages: [Account service](account.md) and [Gate proxy](gate-proxy.md). *Armed* and *disarmed* are explained under [An environment](../architecture/environment.md#arming).
 
 !!! note "Where this is true today"
-    Only the sandbox's deploy knows the two images. Staging's deploy does not have them yet.
+    Only the sandbox's deploy knows the two images and the [tile pool](tile-pool.md). Staging's deploy has neither yet.
 
 !!! note "What this draft rests on"
-    This page was written from the source. The sandbox's own service definitions and routes were then run on a private network with a made-up address and made-up keys. The gate image was built from its source, and the account program was a development build from its source. The published images and the deploy workflow itself were not run.
+    This page was written from the source. The sandbox's own service definitions and routes were then run on a private network with a made-up address and made-up keys. The gate image was built from its source, and the account program was a development build from its source. No deploy was started for this page. The log and the record of one armed sandbox deploy were read, and the deploy's own tests were run.
 
 ## What an image must offer
 
@@ -72,12 +72,20 @@ Publishing changes no running environment.
 | DP-12 | An armed deploy must fetch both images before it changes anything that runs. If one cannot be fetched, the deploy must stop there. |
 | DP-13 | A disarmed deploy must fetch neither. |
 
-Today the two digests are written by hand in the game's repository.
+### Which build a deploy takes
 
-!!! note "Planned, not yet built"
-    An armed deploy is to look up what each image's `main` tag names, once, and run that digest. Nobody will move a digest by hand. The deploy will record both digests and the commits they came from, and can be given an older digest for one run.
+Nobody carries a digest from one repository to another. A new image reaches an environment at its next armed deploy, whatever that deploy was for.
 
-    DP-02, DP-03 and DP-04 are what that plan needs from an image. A new image will then reach an environment at its next armed deploy, whatever that deploy was for.
+| Id | Requirement |
+| --- | --- |
+| DP-46 | An armed deploy must take the image that `main` names when it fetches, read that image's digest once, and use the digest for the rest of the run. A push to `main` during the run must change nothing. |
+| DP-47 | A deploy may be given `account_digest`, `gate_digest` or both. It must then run that digest in place of what `main` names. An image given no digest must still follow `main`. |
+| DP-48 | A given digest that is not `sha256:` and 64 lowercase hex digits, or any digest given to a disarmed deploy, must stop the deploy before it reaches the machine. |
+| DP-49 | When the machine cannot name exactly one digest for an image it fetched, the deploy must stop before it changes anything that runs. |
+| DP-50 | After the start, the account service, its migration and the gate must each be found running, or to have run, the image that was fetched. If not, the deploy must fail. |
+| DP-51 | The deploy's record must name, for each of the two images, its digest, the commit from its `revision` label, and whether `main` or a given digest chose it. Without a proper label the commit is recorded as `unknown`. |
+
+A given digest lasts for one run. The next armed deploy without it follows `main` again.
 
 ## The switch
 
@@ -141,7 +149,7 @@ This is stage 1 of the gate, [GP-21](gate-proxy.md#which-requests-are-gated): on
 
 ## Routes
 
-The TLS front of an armed environment sends each request to one place:
+The TLS front of an armed environment sends each request to one place. DP-52 holds for a disarmed one too:
 
 | Id | Request | Goes to |
 | --- | --- | --- |
@@ -150,13 +158,14 @@ The TLS front of an armed environment sends each request to one place:
 | DP-25 | Anything below `/_gate/` | Gate proxy |
 | DP-26 | Anything below `/api/`, with a method other than `GET` or `HEAD` | Gate proxy, with `/api` removed |
 | DP-27 | Anything below `/api/`, with `GET` or `HEAD` | Game server, with `/api` removed |
+| DP-52 | Anything below `/tiles/`, with any method, armed or not | [Tile pool](tile-pool.md), with the path unchanged |
 | DP-28 | Everything else | Web client |
 
 Routes used only for monitoring are left out here.
 
 | Id | Requirement |
 | --- | --- |
-| DP-29 | Neither the account service, its database, the gate proxy nor the game server may be reachable from outside except through the front. |
+| DP-29 | None of the account service, its database, the gate proxy, the game server and the tile pool may be reachable from outside except through the front. |
 | DP-30 | When disarmed, the front must have no route to the account service or the gate, and each path of DP-23 and DP-24, and `/_gate/readyz`, must answer `404`. |
 
 A service that adds a page outside the paths of DP-23 needs a change in the game's repository before anyone can open it.
@@ -193,6 +202,16 @@ Each request goes through the public address, as a player's would.
 
 No check signs in, so a deploy does not prove that a good token works. In the run for this page it did: a new account entered through `/enter/domed-game`, and its command was accepted.
 
+### The tile pool
+
+The sandbox checks the tile pool in every deploy, armed or not.
+
+| Id | Requirement |
+| --- | --- |
+| DP-53 | The deploy must fail when `GET /tiles/live` does not come to answer `200`, when `/tiles/health` gives no health body, or when that body says the pool is `down`. |
+| DP-54 | The deploy must ask for one tile. When the tile's upstream is at fault, the deploy must warn and go on, because the game runs without tiles. |
+| DP-55 | The deploy must refuse a commit too old to hold the tile pool, before it reaches the machine. |
+
 ## Disarming
 
 | Id | Requirement |
@@ -202,13 +221,15 @@ No check signs in, so a deploy does not prove that a good token works. In the ru
 
 ## Going back
 
-Starting an older account image does not undo a migration that a newer one ran. Whether the older image works with the newer database is not promised.
+Starting an older account image does not undo a migration that a newer one ran. Whether the older image works with the newer database is not promised, and every check above can pass when it does not. Compare the migrations of the two commits first.
+
+To go back for one deploy, give it the older digest ([DP-47](#which-build-a-deploy-takes)). Earlier digests are in the deploy records. To go back for good, revert the change in the image's own repository, because the next deploy follows `main`.
 
 ## Not specified
 
 - **Who is told when an image fails.** A trial of new images before the machine changes, and a report to the service's repository, are proposed and not built.
 - **A copy of the account database before a migration.** The deploy takes none.
-- **Memory and processor limits** for the two services.
+- **Memory and processor limits** for the two services. The tile pool has a memory limit of its own, set where the sandbox's services are defined.
 - **How long the registry keeps an old image.** Going back by digest depends on it.
 - **The game's own images**, and how staging and production are deployed.
-- **Not seen in a run:** DP-01 to DP-04, DP-11 to DP-16, DP-20, DP-22 and DP-43, which are the publishing and deploy workflows' own work, and the `404` of DP-30, because a stand-in took the web client's place. These were read from the source.
+- **Not seen in a run:** DP-01 to DP-04, DP-13, DP-15, DP-16, DP-20, DP-22 and DP-43, which are the publishing and deploy workflows' own work, and the `404` of DP-30, because a stand-in took the web client's place. These were read from the source. DP-47 to DP-49, DP-55 and the failures of DP-53 and DP-54 were seen only in the deploy's own tests.
