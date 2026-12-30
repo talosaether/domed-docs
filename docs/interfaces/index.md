@@ -15,6 +15,7 @@ Each page here specifies one interface: what crosses a boundary between two part
 | [Gate proxy](gate-proxy.md) | `GP` | A client and any service placed behind the gate | Draft |
 | [Game server](game-server.md) | `GS` | A client and the game's world | Draft |
 | [Event formats](events.md) | `EV` | The game server's log and anyone who replays it | Draft |
+| [Rules of the game](rules.md) | `RL` | A player's orders and what the world does | Draft |
 | [Deploy interface](deploy.md) | `DP` | The account and gate images and the game's deploy | Draft |
 | [Tile pool](tile-pool.md) | `TP` | The game's viewport and its map tiles | Draft |
 

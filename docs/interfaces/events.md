@@ -23,6 +23,8 @@ The [Game server](game-server.md#reading-events) serves the log at `GET /shards/
 !!! note "What this draft rests on"
     This page was written from the game's source. A separate replayer was then written from the rules below and run against servers started from that source. It rebuilt the same towers and transfers the server gave, at every point it compared, and its hashes agreed. All the types marked as sent were seen in those runs. What was not seen is under [Not specified](#not-specified).
 
+When the server makes an event, and with what numbers, is in the [Rules of the game](rules.md).
+
 ## Every event
 
 | Field | Type | Meaning |
@@ -384,7 +386,6 @@ A tick, and drones arriving:
 
 ## Not specified
 
-- **When the server makes an event.** How much a tower makes, who wins a fight and when a level changes are the game's rules, and need a page of their own.
 - **Not seen in a run:** `homeShardId`, `tower_founded` without `count`, and `patrol_siege` on a tower with no drones left. These were read from the source.
 - **What happens when the server's clock is set back.** `ts` is the machine's clock, and nothing in the source stops it going back, so EV-02 holds only while the clock does. When it fails, the server may apply events in order of `ts` and then `seq`, and a client that applies them by `seq` can get a different world. A client that sees `ts` go back should read `/world` again.
 - **Old logs.** Some fields came later than others. A log written by an older server may lack `hash`, `prevHash`, `overflow` or `streamRatePerSecond`.
