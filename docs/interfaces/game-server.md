@@ -185,7 +185,7 @@ GS-16 makes a retry safe: after a lost answer, send the same command with the sa
 | `set_expression` | `unknown tower`, `owned_by_other_player`, `unknown_expression` |
 | `upgrade_tower` | `unknown tower`, `not_owner`, `top_tier`, `insufficient_drones` |
 
-A tower always keeps one drone to run it, so `<n>` available is one less than the tower holds.
+A tower always keeps one drone to run it, so `<n>` available is one less than the tower holds. What each command costs, and what follows from it, is in the [Rules of the game](rules.md).
 
 ## Reading the world
 
@@ -427,7 +427,6 @@ These are the settings a client can notice. The server reads them from the envir
 
 - **Bad JSON.** `/commands` answers `500`, not `400`, to a body that is not JSON, and a shard id with broken percent-encoding also answers `500`. The body is `{"error":"<text>"}`. This looks like a fault in the server, so do not depend on it.
 - **Drones covered by a descriptor.** A calm patrol drone with no `x` and `y` is placed by a formula from its tower's `descriptor`. The formula is not on this site. A client without it gets no position for these drones, even with `full=1`.
-- **The rules.** What a command costs, and when a tower changes hands, are the game's rules and not this interface.
 - **How long a `commandId` is remembered.** The source states no limit.
 - **How long events and deaths are kept.** Both have limits the running server can change or that may change with the code. Handle a resync at any time.
 - **How often to poll.** The server sets no rate and no limit on callers.

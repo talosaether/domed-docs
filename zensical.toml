@@ -27,6 +27,7 @@ nav = [
     { "Gate proxy" = "interfaces/gate-proxy.md" },
     { "Game server" = "interfaces/game-server.md" },
     { "Event formats" = "interfaces/events.md" },
+    { "Rules of the game" = "interfaces/rules.md" },
     { "Deploy interface" = "interfaces/deploy.md" },
     { "Tile pool" = "interfaces/tile-pool.md" },
   ] },
