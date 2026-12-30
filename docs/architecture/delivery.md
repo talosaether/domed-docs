@@ -167,5 +167,4 @@ A rollback is a staging deploy of an older server digest, taken from the recorde
 
 ## Not yet on this site
 
-- How machines are provisioned.
 - Backup and restore.

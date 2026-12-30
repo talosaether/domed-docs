@@ -19,6 +19,7 @@ nav = [
     { "The game" = "architecture/game.md" },
     { "An environment" = "architecture/environment.md" },
     { "Delivery" = "architecture/delivery.md" },
+    { "The machines" = "architecture/machines.md" },
   ] },
   { "Interfaces" = [
     "interfaces/index.md",

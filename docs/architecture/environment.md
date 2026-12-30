@@ -48,7 +48,7 @@ The account service and the game answer on the same public address. The account 
 | Staging | The rehearsal for production |
 | Production | Not yet stood up |
 
-A separate operations machine watches the others. It runs no part of the game.
+A separate operations machine watches the others. It runs no part of the game. See [The machines](machines.md).
 
 ## Arming
 
