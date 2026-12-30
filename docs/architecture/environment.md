@@ -44,7 +44,7 @@ The account service and the game answer on the same public address. The account 
 
 | Environment | Purpose |
 | --- | --- |
-| Sandbox | Where a change lands first. May be reset |
+| Sandbox | Where a change can be tried, before or after staging has it. May be reset |
 | Staging | The rehearsal for production |
 | Production | Not yet stood up |
 

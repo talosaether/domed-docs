@@ -80,4 +80,4 @@ flowchart TB
 | Audience | The name of the one service a token opens. The game's audience is `domed-game` in every environment |
 | Environment | One complete, separate running copy of the system |
 | Arming | Turning on the token check in an environment that was running without it |
-| Sandbox | The first environment a change reaches |
+| Sandbox | The environment where changes are tried out. Its world may be emptied |

@@ -7,6 +7,9 @@ sources:
   - repo: talosaether/domed-account
     path: .github/workflows/ci.yml
     commit: 22bfed7
+  - repo: talosaether/domed
+    path: .github/workflows/ci.yml
+    commit: 320dd5a0
 ---
 
 # Delivery
@@ -17,10 +20,10 @@ How a change gets from a commit to a running environment.
 
 ## Principles
 
-- **Deploy on a push to `main`.** There is no release ceremony.
+- **Publishing is not deploying.** A push to `main` publishes the account and gate images. It publishes nothing of the game. Every deploy, and every release of the game, is started on purpose.
 - **Cattle, not pets.** A machine is provisioned from code and can be replaced. Nothing is configured by hand on a box.
 - **No environment name in a setting's name.** The same settings exist in every environment with different values.
-- **Run by digest.** A running container is always pinned to the exact image it was tested as, never to a moving tag.
+- **Run by digest.** The game server, the account service and the gate each run from one exact image, named by its digest and never by a moving tag.
 
 ## From commit to image
 

@@ -1,1 +1,4 @@
 - [Zensical is beta](zensical-is-beta.md) — the site generator is pinned in requirements.txt; upgrade on purpose, one version at a time
+- [No real balance values](no-real-balance-values.md) — name the settings, give a labelled example
+- [Ticket hand-back](ticket-hand-back.md) — faults go to the owning repository, with a task handed back here
+- [Delete merged branches](delete-merged-branches.md) — on GitHub and locally, after checking the content is in main
