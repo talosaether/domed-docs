@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: README.md
-    commit: b0a3b620
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: docs/architecture.md
-    commit: b0a3b620
+    commit: 8d5eb241
 ---
 
 # The game
@@ -55,4 +55,4 @@ flowchart TB
 
 ## How the game meets accounts
 
-The game does not sign anyone in. In an armed environment every request passes the gate proxy first, and the game learns who is calling from the verified token. See [An environment](environment.md) and the [Handshake contract](../interfaces/handshake.md).
+The game does not sign anyone in. In an armed environment every command passes the gate proxy first, and the game server checks the token again and learns from it who is calling. See [An environment](environment.md) and the [Handshake contract](../interfaces/handshake.md).

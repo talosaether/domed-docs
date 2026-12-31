@@ -89,7 +89,11 @@ The server checks `POST /commands` in one of three modes, chosen by its [setting
 | GS-10 | In development mode, an `actorId` that differs from the verified actor must answer `403` with `{"error":"actor mismatch","verified":"...","payload":"..."}`. In the other modes the command must go on as the verified actor. |
 | GS-11 | A token whose `exp` is now or in the past must fail with the reason `token expired`. There is no leeway. |
 
-In account mode the token is checked as in the [Handshake contract](handshake.md#the-check), with one difference. When the server cannot load the account service's keys it answers `401` with the reason `key set unavailable`, where [HS-35](handshake.md) asks for `503`. A client that meets this reason tries again and does not sign in again.
+In account mode the token is checked as in the [Handshake contract](handshake.md#the-check), with three differences.
+
+- When the server cannot load the account service's keys it answers `401` with the reason `key set unavailable`, where [HS-35](handshake.md) asks for `503`. A client that meets this reason tries again and does not sign in again.
+- The server fetches the key set again only when a token names a `kid` it does not hold. It has no set age, as [HS-11](handshake.md#keys) asks for, so a withdrawn key goes on working here until such a fetch or a restart. The gate in front of the game does not share this fault.
+- A key set with no usable key replaces the keys the server holds, where [HS-38](handshake.md#keys) counts it as a failed fetch.
 
 ## Sending a command
 

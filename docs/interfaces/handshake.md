@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed-account
     path: README.md
-    commit: 22bfed7
+    commit: 121adc2
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 73414a1
+    commit: 26d131d
 ---
 
 # Handshake contract
@@ -40,7 +40,7 @@ sequenceDiagram
   B->>A: GET /enter/{aud}
   A-->>B: 302 to the service's entry URL with ?token=
   B->>S: GET entry URL ?token=
-  S->>A: GET /.well-known/jwks.json (first time only)
+  S->>A: GET /.well-known/jwks.json (when it holds no fresh key set)
   S-->>B: 302 to its front page, Set-Cookie (HttpOnly)
   B->>S: Later requests, with the cookie
   S-->>B: Content, or 401 / redirect when the check fails
@@ -64,9 +64,14 @@ sequenceDiagram
 
 | Id | Requirement |
 | --- | --- |
-| HS-10 | The account service must publish its public keys as a JSON Web Key Set at `GET /.well-known/jwks.json`. |
-| HS-11 | A service must fetch the key set, keep it, and fetch again only when it meets a `kid` it does not hold. |
-| HS-12 | A service must not call the account service to check a single request. |
+| HS-10 | The account service must publish its public keys as a JSON Web Key Set at `GET /.well-known/jwks.json`. The set must hold the key that signs. It may hold others: one that will sign soon, or one that signed tokens still in use. |
+| HS-11 | A service must fetch the key set and keep it. It must fetch again when it meets a `kid` it does not hold, and when a token arrives and its copy is older than a set age, five minutes by default. |
+| HS-12 | A service must limit how often it fetches, and must not call the account service for every request. |
+| HS-36 | A service must accept a token signed by any key in the set, and must find the key by its `kid`. |
+| HS-37 | While it cannot fetch, a service must go on using the keys it holds. |
+| HS-38 | A key set with no usable key must count as a failed fetch. |
+
+The set age is what makes a withdrawn key stop working. A key is withdrawn by publishing its replacement, never by publishing an empty set. The steps are under [Replacing the signing key](account.md#replacing-the-signing-key).
 
 ## The check
 
@@ -126,7 +131,6 @@ Leaving is a courtesy to the player's own browser. It does not revoke a token th
 
 - The token travels once in a URL, so it can land in logs and history.
 - A token cannot be revoked before it expires. Its short life is the only limit on a copied token.
-- There is no key rotation procedure, only the `kid` that would allow one.
 - A program's key is long-lived and withdrawn only by configuration. Tokens it already obtained stay good until they expire.
 
 ## Not specified

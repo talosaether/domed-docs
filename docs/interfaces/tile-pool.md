@@ -347,7 +347,6 @@ The service listens on every interface.
 ## Not specified
 
 - **Limits on callers.** The service applies none: no rate limit and no check of who asks.
-- **Cross-origin headers.** The service sends no `access-control-*` header. In the sandbox the page and the pool share one address, so none is needed there.
+- **Cross-origin headers.** The service sends no `access-control-*` header. In every environment the page and the pool share one address, so none is needed there.
 - **Conditional requests.** A tile answer carries no `ETag` and no `Last-Modified`.
-- **Staging.** Only the sandbox runs the tile pool today, under `/tiles/` on its public address. See [the routes](deploy.md#routes). Staging's page draws its map from a file it is built with. When staging gets the pool is not stated.
 - **The wording of each `<detail>`** in a log line. The scenario files beside the package's tests in the game repository are the source.

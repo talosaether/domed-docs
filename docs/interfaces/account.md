@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-account
     path: README.md
-    commit: 22bfed7
+    commit: 121adc2
 ---
 
 # Account service
@@ -59,6 +59,8 @@ What `domed-account` offers to players, programs and operators. Requirement pref
 | AC-08 | Changing the address must require the current password. The new address must start unverified and be sent its own link. |
 | AC-09 | Deleting the account must require the current password and the typed word `DELETE`, and must remove the account and its sessions. |
 | AC-10 | Changing or resetting a password must sign the account out of every other browser session. The browser that changed it stays signed in; a reset signs in nowhere. |
+| AC-29 | A verification or reset message must be sent after the answer. The answer must be the same whether or not the message could be sent. |
+| AC-30 | Every page must offer a choice of light, dark or the device's setting, and must keep it in the browser and not in the account. |
 | AC-11 | The profile page must show one Enter Domed button for each registered service, each leading to `/enter/{name}`. |
 
 ## Entering and tokens
@@ -70,6 +72,8 @@ What `domed-account` offers to players, programs and operators. Requirement pref
 | AC-14 | `POST /token/{aud}` must check the key before the service name, so a caller without a key learns nothing about which services exist. |
 | AC-15 | `POST /token/{aud}` must work outside the browser session and its CSRF check. |
 | AC-16 | The key's `kid` must be its RFC 7638 thumbprint. |
+| AC-31 | The key set must hold the key that signs, and each key listed in `TOKEN_PUBLISHED_KEYS`, each once. |
+| AC-32 | An entry of `TOKEN_PUBLISHED_KEYS` that is not an Ed25519 public key must stop the service from starting. The message must name the entry's place in the list and must not repeat the entry. |
 | AC-17 | The service must hold only the SHA-256 hash of a program's key and compare in constant time. |
 
 ## Limits
@@ -105,23 +109,67 @@ Counted per account when signed in and per client address otherwise. Over a limi
 | `DATABASE_URL` | none | Accounts, sessions, and the cache when it is kept in the database |
 | `SESSION_LIFETIME` | `120` | Minutes of inactivity before the account service's own sign-in ends. Unrelated to token life |
 | `CACHE_STORE` | `memory` | Where reset links and limit counters are kept: `memory` or `database` |
-| `MAIL_MAILER` | `log` | `log` writes mail to the log. No other mailer is set up |
+| `MAIL_MAILER` | `log` | `log` writes mail to the log, links included. `resend` sends it through [Resend](https://resend.com). See [Mail](#mail) |
+| `RESEND_API_KEY` | none, required for `resend` | The key Resend gives. One that may only send is enough |
+| `MAIL_FROM_ADDRESS` | none, required for `resend` | The address mail is sent from |
+| `MAIL_FROM_NAME` | `APP_NAME` | The name mail is sent from |
+| `THEME_DEFAULT` | `system` | The look until a person chooses: `light`, `dark` or `system`. Anything else is read as `system` |
+| `THEME_STORAGE_KEY` | `account.theme` | The browser's local storage key that holds the choice. A service on the same address can use the same key and share the choice |
 | `TOKEN_TTL` | `300` | The default token life in seconds |
 | `TOKEN_SERVICES` | none | Registered services: `name=entry URL\|leave URL\|seconds`, separated by commas. Leave URL and seconds are optional |
 | `TOKEN_PROGRAMS` | none | Programs that may ask for a token: `name:service:sha256 of the key in hex`, separated by commas |
 | `TOKEN_SIGNING_KEY` | unset | The Ed25519 private key. Wins over the key file |
 | `TOKEN_SIGNING_KEY_PATH` | `storage/keys/signing-key.pem` | The key file, generated if absent |
+| `TOKEN_PUBLISHED_KEYS` | none | Public keys to publish beside the signing key, separated by commas: each the base64 of its DER. See [Replacing the signing key](#replacing-the-signing-key) |
 
 | Id | Requirement |
 | --- | --- |
 | AC-27 | A service's token life that is missing, zero or not a whole number must fall back to `TOKEN_TTL`. |
 | AC-28 | The service must not migrate its database by itself. It starts even when the schema is behind. |
+| AC-33 | With `MAIL_MAILER=resend`, the service and its migration must refuse to start without `RESEND_API_KEY` and `MAIL_FROM_ADDRESS`. |
+
+## Mail
+
+The service sends two messages: a verification link and a reset link. The same process sends them, with no queue.
+
+- A send that Resend does not answer within 10 seconds is given up. Nothing is retried, and mail still being sent when the process stops may be lost. The player asks for another.
+- A failed send is one line in the log that begins `mail not sent:`. It names no address and no link.
+- A wrong key or a sender's domain that Resend has not verified shows only at the first send.
+- With `MAIL_MAILER=log` the links are in the log. Do not use it for real players.
+- Leave click tracking off for the sender's domain. It would send reset links through a tracking address.
+
+## Replacing the signing key
+
+The waits below are for services that run the [gate](gate-proxy.md) with its default settings.
+
+**A planned change** refuses nobody:
+
+1. Make the new key. Set `TOKEN_PUBLISHED_KEYS` to the public halves of the old key and the new one, leave `TOKEN_SIGNING_KEY` as it is, and restart. Wait 5 minutes, so that every service has fetched the new key.
+2. Set `TOKEN_SIGNING_KEY` to the new key and restart. Destroy the old private key. Wait for the longest token life there is: the largest of `TOKEN_TTL` and the lives in `TOKEN_SERVICES`.
+3. Unset `TOKEN_PUBLISHED_KEYS` and restart. Every token the old key signed has expired.
+
+To make a key and print the two public halves, with the present `TOKEN_SIGNING_KEY` in `old.key`:
+
+```sh
+openssl genpkey -algorithm ed25519 -outform DER | base64 -w0 > new.key
+public() { base64 -d "$1" | openssl pkey -inform DER -pubout -outform DER | base64 -w0; }
+echo "TOKEN_PUBLISHED_KEYS=$(public old.key),$(public new.key)"
+```
+
+**A leaked key** must stop working at once, and every token with it:
+
+1. Set `TOKEN_SIGNING_KEY` to a new key, make sure `TOKEN_PUBLISHED_KEYS` does not list the leaked one, and restart.
+2. Restart every service that checks tokens, the [game server](game-server.md#who-is-calling) included. A gate that is not restarted drops the leaked key at its next fetch, which can be 5 minutes later. The game server has no such limit.
+
+Players then get a new token through the redirect, and programs ask again.
+
+!!! warning "Not yet possible through the game's deploy"
+    The game's [deploy](deploy.md#settings) does not pass `TOKEN_PUBLISHED_KEYS` to the account service, so only the steps for a leaked key can be followed there today.
 
 ## Operating notes
 
 - Supply the signing key from outside the container. A key made inside one is lost with it, and every service then meets an unknown `kid`.
 - Use `CACHE_STORE=database` in a deployed environment so a restart keeps pending reset links and limit counters.
-- Mail is not sent anywhere. Verification and reset links are written to the service's log.
 
 ## Not specified
 

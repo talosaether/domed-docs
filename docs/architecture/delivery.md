@@ -3,25 +3,28 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: .github/workflows/ci.yml
-    commit: 73414a1
+    commit: 26d131d
   - repo: talosaether/domed-account
     path: .github/workflows/ci.yml
-    commit: 22bfed7
+    commit: 121adc2
   - repo: talosaether/domed
     path: .github/workflows/pr-gate.yml
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: .github/workflows/ci.yml
-    commit: 0ee08405
-  - repo: talosaether/domed
-    path: .github/workflows/deploy-staging.yml
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
-    commit: 0ee08405
+    commit: 8d5eb241
+  - repo: talosaether/domed
+    path: .github/workflows/staging-ops.yml
+    commit: 8d5eb241
+  - repo: talosaether/domed
+    path: docs/deployment-pipeline.md
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: scripts/fleet-status/read.mjs
-    commit: 0ee08405
+    commit: 8d5eb241
 ---
 
 # Delivery
@@ -54,24 +57,22 @@ flowchart LR
 | `domed-account` | `ghcr.io/talosaether/domed-account` | Migrates a throwaway database, health answers `200`, the key set holds one Ed25519 key, a request for another host gets `400`, does not run as root |
 | `domed-gate` | `ghcr.io/talosaether/domed-gate` | Liveness answers `200`, readiness answers `503` with no keys, does not run as root |
 
-The game's deploy starts these images when an environment is armed. What each side owes the other is the [Deploy interface](../interfaces/deploy.md). Only the sandbox can be armed today.
+The game's deploy starts these images when an environment is armed. What each side owes the other is the [Deploy interface](../interfaces/deploy.md). The sandbox and staging are both armed today.
 
-An armed deploy looks up the newest published account and gate images when it runs, and starts them by digest. No person or agent carries a digest from one repository to another. So a push to `main` in either repository reaches the sandbox at its next armed deploy, whatever that deploy was for. A deploy can be given an older digest for one run, to go back. See [which build a deploy takes](../interfaces/deploy.md#which-build-a-deploy-takes).
+An armed deploy looks up the newest published account and gate images when it runs, and starts them by digest. So a push to `main` in either repository reaches the sandbox at its next armed deploy, whatever that deploy was for. A deploy can instead be given a digest for each, for that one run. That is how staging gets the pair the sandbox ran, and how to go back to an older one. See [which build a deploy takes](../interfaces/deploy.md#which-build-a-deploy-takes).
 
 ## The game
 
-A merge to the game's `main` publishes nothing and deploys nothing. Someone starts a release.
+A merge to the game's `main` publishes nothing and deploys nothing. A person starts each step after it.
 
 ```mermaid
 flowchart TB
   pr[Pull request] -- "two required checks" --> main[main]
-  main -- "a release is started" --> test[Checks, and trial builds of both images]
-  test --> publish[Publish the server image]
-  publish --> staging[Deploy to staging]
-  publish -. "publish only" .-> digest[A digest to try in the sandbox]
-  staging -. "no digest given" .-> sandbox[Deploy to the sandbox]
-  digest -.-> sandbox
-  sandbox -. "measured, then promoted" .-> staging
+  main -- "a publish is started" --> test[Checks, and trial builds of both images]
+  test --> publish[Publish the server image: a digest and its commit]
+  publish -- "a deploy is started" --> sandbox[Sandbox]
+  sandbox --> walk[A person signs in and plays]
+  walk -- "a deploy is started, with the same digests" --> staging[Staging]
 ```
 
 ### Before a merge
@@ -89,45 +90,79 @@ The full test suite and the type checks are not among them. They are run on the 
 
 | Part | Built | Named by |
 | --- | --- | --- |
-| Server | Once for each release, and published as `ghcr.io/talosaether/domed-server` with the commit id and `main` as tags | Its digest |
-| Web client | Again in every deploy, because the environment's address is built into it, and in the sandbox the path of the tile pool | The commit it was built from |
+| Server | Once for each publish, and published as `ghcr.io/talosaether/domed-server` with the commit id and `main` as tags | Its digest |
+| Web client | Again in every deploy, because the environment's address is built into it | The commit it was built from |
 
 So one server image can run in every environment, and a web client belongs to one.
 
-### Releasing to staging
+### Publishing a server image
 
-1. A release names a commit, which must be the newest on `main`. Any other is refused before anything is published.
-2. The checks run and the server image is published.
-3. The deploy checks again that `main` has not moved. If it has, the release fails and staging is left as it was. The release is then started again.
-4. The deploy copies the event log, builds the web client, and starts the server by its digest.
-5. A smoke test from outside must pass: the health answer, a world read, the web client with the right address and commit in it, and one command there and back.
-6. The digest and the commit are recorded as a deployment.
-
-Releases run one at a time and are never stopped halfway for a newer one. A release can also be told to publish and stop there, to try a server image in the sandbox before staging has it.
+A publish takes the newest commit on `main`. The checks run first. If `main` has moved on by the time they pass, nothing is published and the publish is started again. Otherwise the image is published, and the run prints its digest and its commit. Nothing is deployed.
 
 ### Deploying to the sandbox
 
-A sandbox deploy is started by itself and not by a release. With no digest it runs what staging last deployed successfully. With a digest it also needs the commit to build the web client from, so that both halves of the game are known. The commit must be new enough to hold the [tile pool](../interfaces/tile-pool.md), which runs from the server image. A sandbox deploy also picks the game's settings and can empty the world first. Staging's world is never emptied by a deploy.
+One workflow deploys both environments, and the person who starts it names which. It is given the digest and the commit it was built from, so that both halves of the game are known: the server runs from the digest, and the web client is built from the commit. With neither, the sandbox takes what staging last deployed successfully. The commit must be new enough to hold the [tile pool](../interfaces/tile-pool.md), which runs from the server image.
 
-### Promoting what the sandbox measured
+A deploy also picks a profile, which is a set of game settings and a starting world. With none it keeps the game settings and the world that are there. A profile's starting world is used only when the event log is empty. A deploy can empty it first.
 
-A release puts the newest commit on staging. A promotion puts a server image there that the sandbox has already run and measured, even when `main` has moved on since.
+The deploy checks its own work from outside before it records anything: the page, the health answer, the tile pool, and, when armed, that a command with no account is refused. The [Deploy interface](../interfaces/deploy.md#checks-after-a-deploy) lists the checks. No check signs in, so a person does that in the sandbox before the build goes further.
 
-1. **Publish.** Start a release that publishes and stops. It gives a digest and the commit it was built from.
-2. **Try it.** Deploy that digest and commit to the sandbox, on a world made from one of the game's own sandbox profiles.
-3. **Measure it.** Let the server settle, then take a measurement record with the game's status reader. Reading about five minutes after the deploy ends avoids counting the start-up work.
-4. **Post the record** as a comment on an issue or pull request in the game's repository.
-5. **Promote.** Start a staging deploy in promote mode, with the digest and the address of that comment.
+A deploy that passes is recorded as a deployment, with the commit, the digests of all the images, and the profile.
 
-The rest is an ordinary staging deploy, with the same copy of the event log and the same smoke test. The deployment is recorded with a link to the measurement.
+### Releasing to staging
 
-#### The measurement record
+1. Deploy the build to the sandbox, and have a person sign in and play.
+2. Find the sandbox's deployment record. It holds the server's digest, its commit, and the digests of the account service and the gate.
+3. Start the same workflow for staging with those four values.
 
-It is one JSON block. The status reader prints it, and a person supplies the first two rows and the time the deploy ended.
+Staging then runs the same server, account and gate images as the sandbox did. The web client is built again for staging's address, from the same commit. The service definitions and routes come from the game's `main` at the time of each deploy, and not from the commit being deployed.
+
+Three things to know:
+
+- **Nothing checks step 1.** The deploy refuses a staging run without a digest and a commit, but not one whose digest the sandbox never ran. Taking the build straight from the sandbox's record is planned and not built.
+- **The account and gate digests can be left out**, and staging then takes whatever is newest, which the sandbox may not have run.
+- **Staging's world stays.** Emptying it, or laying a copy over it, needs the word `staging` typed as a confirmation.
+
+### Going back
+
+The first answer to a bad deploy is a fix, published and deployed the same way.
+
+There is no separate way back. To return to an older build, start an ordinary deploy with the digests and the commit from that build's deployment record. Before starting one:
+
+- The service definitions and routes still come from `main`, so the older images run under today's. A build too old for them is refused.
+- The world does not go back. The older server runs on the event log as it is now.
+- The accounts do not go back. Every armed deploy runs the account service's migrations first, so an older account image can meet a newer database. See [Going back](../interfaces/deploy.md#going-back) on the deploy page.
+
+### Keeping a copy of the world
+
+No deploy copies the world before it changes anything. A copy is taken only when someone starts one, so take it before the deploy it is meant to protect, and let it finish first.
+
+| | |
+| --- | --- |
+| What it holds | The event log and the origin archive. Not the accounts, and not the game settings |
+| Taken from | Staging or the sandbox, while the server goes on running |
+| Kept | For seven days with the run that made it. On request it is also published as a release file in the game's repository, which does not expire |
+| Laid back by | A deploy that is given the copying run's number. It empties the world, lays the copy in, and then starts the server |
+
+What the way back does not cover:
+
+- Only a copy of staging can be laid back, onto either environment.
+- After seven days no deploy can lay the copy back, even when the release file still exists.
+- Nothing copies the account database. A migration that goes wrong there has nothing behind it.
+
+The game's maintainers are tracking the last two.
+
+## Measuring an environment
+
+The game's repository has a status reader that takes a measurement of a running environment, to compare two builds or two settings. No deploy needs one or reads one.
+
+### The measurement record
+
+It is one JSON block. The status reader prints it, and a person supplies the first two rows and the time the deploy ended. Reading about five minutes after the deploy ends avoids counting the start-up work.
 
 | Field | What it says |
 | --- | --- |
-| `run` | Which sandbox deploy was measured |
+| `run` | Which deploy was measured |
 | `board` | A signature of the layout of the world |
 | `image`, `seed` | The server's digest, and the hash of the world it started from |
 | `tuple` | What the machine was running: system and tool versions, the image and the commit |
@@ -135,35 +170,7 @@ It is one JSON block. The status reader prints it, and a person supplies the fir
 | `hot` | Five counts of the busiest work in one step |
 | `offset_s`, `read` | Seconds since the deploy ended, and when the reading was taken |
 
-#### What is refused
+## Not specified
 
-All of these are checked before staging is touched:
-
-- The comment is not in the game's repository, cannot be read, or was not written by an owner, member or collaborator.
-- It does not hold exactly one JSON block.
-- The record has a missing field or a value of the wrong kind. Records made before a field was required are refused too.
-- The record's image is not the digest being promoted.
-- The world was the server's built-in one, or a copy of staging's. A measurement must name a world that can be made again.
-- The commit is not on `main`. It need not be the newest.
-
-#### What is not checked
-
-- **Whether the numbers are good.** A complete record of a slow server passes. A person reads the numbers and decides.
-- **How old the measurement is.** Its age, and how many commits `main` has moved since, are written in the run's log and refuse nothing.
-- **That the image was built from that commit.** Both are typed in when the sandbox is deployed, and nothing compares them. Take the pair from the same release.
-
-#### What goes to staging
-
-The server is the same image the sandbox ran. The web client is built again for staging's address, from the measured commit. Staging's deploy files and game settings also come from that commit, so promoting an older commit brings its older settings back. The sandbox's profile and world stay in the sandbox.
-
-### Going back
-
-A rollback is a staging deploy of an older server digest, taken from the recorded deployments. Three things to know before starting one:
-
-- It skips the check that the commit is the newest.
-- The digest names the server only. The web client is built again from the commit the rollback is started from. A promotion does not have this gap.
-- The world does not go back. The older server runs on the event log as it is now.
-
-## Not yet on this site
-
-- Backup and restore.
+- **Production.** It does not exist yet, so neither does the step after staging.
+- **A report when a deploy fails.** A failed deploy leaves no deployment record. Only its run says so.
