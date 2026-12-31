@@ -3,19 +3,19 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: infra/staging
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: deploy/plygrnd/cloud-init.yml
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: deploy/ops/cloud-init.yml
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: deploy/fleet
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: docs/plygrnd-sandbox.md
-    commit: 0ee08405
+    commit: 8d5eb241
 ---
 
 # The machines
@@ -31,10 +31,10 @@ Setting up a machine and deploying to it are separate jobs. Setup makes an empty
 | Machine | Runs | How it is made |
 | --- | --- | --- |
 | Sandbox | The game, the tile pool, and the account services when armed | By hand, from a first-boot file and written steps |
-| Staging | The game | By OpenTofu, from files in the game's repository |
+| Staging | The same as the sandbox | By OpenTofu, from files in the game's repository |
 | Operations | Monitoring of all three, and no part of the game | By hand, from its own first-boot file |
 
-The sandbox and staging are meant to be the same size and run the same system. The sandbox's measurements are used to judge what goes to staging, and a different machine would give different numbers.
+The sandbox and staging are meant to be the same size and run the same system, and one deploy workflow puts the same services on both. What is tried on the sandbox is then a fair trial of what staging will run.
 
 Production has no machine yet.
 
@@ -60,7 +60,7 @@ A first-boot script never runs again, so it cannot correct a machine that is alr
 | How much the disk reads ahead | Sandbox, staging | The system's default reads far more than a small machine has room to keep |
 | How the kernel chooses which memory to give up | Sandbox, staging | The default made both machines swap constantly |
 
-A deploy to the sandbox or to operations also restarts the machine when an installed update needs it. Staging is restarted only when someone asks for it. Moving staging's Docker to a named version is a separate job too, and containers keep running through it.
+No deploy restarts a machine by itself. A deploy can be asked to, and then does so only when an installed update needs it. Moving staging's Docker to a named version is a separate job too, and containers keep running through it.
 
 Every deploy ends by recording what the machine runs: the versions of the system, the kernel and Docker, and the game's image and commit. That record is the `tuple` in a [measurement](delivery.md#the-measurement-record).
 
@@ -72,7 +72,7 @@ These stay outside it:
 
 - The DNS record, which is made by hand and points at the fixed address.
 - The name and address settings the deploy reads.
-- The machine's SSH identity, which is new each time and has to be recorded again.
+- The machine's SSH identity, which is new each time. It has to be recorded again, or [the next deploy stops](../interfaces/deploy.md#choosing-the-environment).
 - Every secret. None is in the files.
 
 !!! warning "Not ready to follow"
@@ -87,8 +87,8 @@ The order matters. The old machine stays until the new one has proved itself, be
 3. Install the waiting updates and restart, so its kernel matches staging's.
 4. Move the fixed address to the new machine.
 5. Read the machine's SSH identity through both of its addresses and on the machine itself. All three must agree.
-6. Clear the recorded identity and deploy once. This is the only deploy that should accept an identity it has not seen.
-7. Record the identity from step 5 and deploy again. This deploy checks it.
+6. Record that identity in the sandbox's settings.
+7. Deploy. The deploy checks the machine against the recorded identity, and has no way to accept one it has not been told.
 8. Destroy the old machine.
 9. Update the written record of the machine in the game's repository.
 
@@ -101,9 +101,9 @@ Everything that lives in an environment lives on its machine's disk:
 | The event log, and with it the world | The next deploy starts a new world |
 | The accounts, if the environment was ever armed | Everyone registers again |
 | The certificate | The TLS front orders a new one |
-| The map tiles, where there is a tile pool | They are fetched again as players ask for them |
+| The map tiles | They are fetched again as players ask for them |
 
-Copies the staging deploy makes of the event log are on the same disk and go with it. The staging world is disposable by decision.
+Staging is meant to keep its state, so replacing its machine needs the maintainer's word first. The game's world can be [copied off the machine](delivery.md#keeping-a-copy-of-the-world) beforehand. The accounts cannot: nothing copies them yet.
 
 ## What is behind
 
@@ -113,9 +113,8 @@ Copies the staging deploy makes of the event log are on the same disk and go wit
 
 ## What this draft rests on
 
-It was written from the game's setup files, scripts and runbook. The scripts' own tests pass. The memory sizes were read from the latest sandbox deploy. No machine was made, changed or logged in to for this page, and the steps above were not followed to check them.
+It was written from the game's setup files, scripts and runbook. The memory sizes were read from a sandbox deploy. No machine was made, changed or logged in to for this page, and the steps above were not followed to check them.
 
 ## Not yet on this site
 
-- Backup and restore.
 - How the operations machine watches the others.

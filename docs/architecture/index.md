@@ -3,13 +3,13 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: README.md
-    commit: b0a3b620
+    commit: 8d5eb241
   - repo: talosaether/domed-account
     path: README.md
-    commit: 22bfed7
+    commit: 121adc2
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 73414a1
+    commit: 26d131d
 ---
 
 # Architecture
@@ -67,7 +67,7 @@ flowchart TB
 
 **The token opens a door and nothing else.** A token from the account service answers one question: may this account open this service, and until when. It carries no in-game permissions. What an account may do inside the game is the game's business.
 
-**A service never calls home to check a request.** A service checks a token against the account service's published keys, which it fetches once and keeps. The account service can be down and signed-in players keep playing until their tokens expire.
+**A service never calls home to check a request.** A service checks a token against the account service's published keys, which it keeps a copy of and refreshes every few minutes. The account service can be down and signed-in players keep playing until their tokens expire.
 
 **A part earns its own repository when one of these is true:** more than one service consumes it; it holds secrets or sits at a different level of trust; it has a different language or release rhythm; or it needs a wall around an autonomous agent's work. The account service and the gate meet that test. The tile pool does not: only the game's viewport consumes it, so it ships inside the game.
 
@@ -80,4 +80,4 @@ flowchart TB
 | Audience | The name of the one service a token opens. The game's audience is `domed-game` in every environment |
 | Environment | One complete, separate running copy of the system |
 | Arming | Turning on the token check in an environment that was running without it |
-| Sandbox | The environment where changes are tried out. Its world may be emptied |
+| Sandbox | The environment where changes are tried out first. Its world may be emptied |

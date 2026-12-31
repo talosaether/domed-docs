@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 73414a1
+    commit: 26d131d
 ---
 
 # Gate proxy
@@ -43,7 +43,7 @@ The prefix is `/_gate` unless configured otherwise. These take `GET` and `HEAD`.
 | GP-08 | `/_gate/leave?return=` | No | Must delete the cookie and redirect as in [HS-29](handshake.md#leaving). |
 | GP-09 | `/_gate/whoami` | Yes | Must answer `200` with JSON `{"sub", "exp", "expires_at"}` for a valid token. A failure must be `401`, or `503` as in GP-14, and never a redirect. |
 | GP-10 | `/_gate/healthz` | No | Must answer `200 {"ok":true}` whenever the process is up. |
-| GP-11 | `/_gate/readyz` | No | Must answer `200` once the key set has been loaded at least once. Before that it must answer `503` with `{"ready":false,"reason":"keys_not_loaded"}`. It must also answer `503` while shutting down. |
+| GP-11 | `/_gate/readyz` | No | Must answer `200` once a key set with at least one usable key has been loaded. Before that it must answer `503` with `{"ready":false,"reason":"keys_not_loaded"}`. It must also answer `503` while shutting down. |
 | GP-12 | Health and ready | No | Must never answer with a redirect. |
 
 ## The 401 body, and the 503 without keys
@@ -106,7 +106,8 @@ Gating can be turned on in stages. Each stage is a change of settings and a rest
 | GP-31 | With `PROXY_FORWARD_TOKEN=1`, the verified token must be sent to the upstream as `Authorization: Bearer` on every admitted request, however it arrived. |
 | GP-32 | `Host` must be the one the client sent, unless `PROXY_PRESERVE_HOST=0`. |
 | GP-33 | `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host` must be set from what the proxy itself saw, and any the client sent dropped. With `PROXY_TRUST_FORWARDED=1` the ones that arrived must be kept and the caller's address added to `X-Forwarded-For`. |
-| GP-34 | Hop-by-hop headers must be removed in both directions. |
+| GP-34 | Hop-by-hop headers must be removed in both directions, and so must any header named in `Connection`, except as in GP-49. |
+| GP-49 | `Content-Length` and `Host` must be kept even when a `Connection` header names them. Without its length, a body could be read as a second request that passed no check. |
 
 An upstream can trust the identity header only if nothing but the proxy can reach it.
 
@@ -125,7 +126,7 @@ Not supported: WebSocket and other upgrades, `CONNECT`, trailers, TLS on the lis
 
 | Id | Requirement |
 | --- | --- |
-| GP-39 | At start the proxy must fetch the key set and retry, pausing 0.25 s and doubling to at most 10 s, until it has one. |
+| GP-39 | At start the proxy must fetch the key set and retry, pausing 0.25 s and doubling to at most 10 s, until it has one with at least one usable key. |
 | GP-40 | Requests that are not gated must be forwarded from the first moment, with or without keys. |
 | GP-41 | On `SIGTERM` or `SIGINT` the proxy must stop accepting connections, let requests in flight finish, and exit. After the shutdown grace it must close what is left. |
 | GP-42 | The proxy must refuse to start on settings it cannot read, and say which part. |
@@ -135,8 +136,12 @@ Not supported: WebSocket and other upgrades, `CONNECT`, trailers, TLS on the lis
 
 | Id | Requirement |
 | --- | --- |
-| GP-44 | The key set must be fetched again only when a token names a `kid` the proxy does not hold, and no more often than the minimum refetch interval. |
-| GP-45 | With the verified-token cache on, a token that passed the check may skip the signature check on repeat, and must still be refused the moment it expires. |
+| GP-44 | The key set must be fetched again when a token names a `kid` the proxy does not hold, and when a token arrives and the set is older than the maximum age. It must not be fetched more often than the minimum refetch interval, except that a failed fetch may be retried after 2 seconds. |
+| GP-45 | With the verified-token cache on, a token that passed the check may skip the signature check on repeat, and must still be refused the moment it expires. Each successful fetch of the key set must empty the cache. |
+| GP-47 | While fetches fail, the proxy must go on using the keys it holds. |
+| GP-48 | A key set with no usable key must count as a failed fetch, and must not replace keys the proxy holds. |
+
+So a key is withdrawn by publishing its replacement, never by publishing an empty set. See [Replacing the signing key](account.md#replacing-the-signing-key).
 
 ## Settings
 
@@ -165,6 +170,7 @@ Not supported: WebSocket and other upgrades, `CONNECT`, trailers, TLS on the lis
 | `GATE_FRONT_PATH` | `/` | Where enter redirects after setting the cookie. `{sub}` is replaced by the account id |
 | `GATE_CLOCK_SKEW_SECONDS` | `5` | How long past `exp` a token is still accepted |
 | `GATE_JWKS_MIN_REFETCH_SECONDS` | `30` | The least time between two fetches of the key set |
+| `GATE_JWKS_MAX_AGE_SECONDS` | `300` | How old the key set may get before the next token makes the gate fetch it again |
 | `GATE_JWKS_TIMEOUT_MS` | `5000` | How long a fetch of the key set may take |
 | `GATE_VERIFIED_CACHE_SIZE` | `1024` | Tokens remembered as verified. `0` turns the cache off |
 

@@ -3,16 +3,16 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: deploy/plygrnd
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
-    commit: 0ee08405
+    commit: 8d5eb241
   - repo: talosaether/domed-account
     path: Dockerfile, .github/workflows/ci.yml
-    commit: 22bfed7
+    commit: 121adc2
   - repo: talosaether/domed-gate
     path: Dockerfile, .github/workflows/ci.yml
-    commit: 73414a1
+    commit: 26d131d
 ---
 
 # Deploy interface
@@ -24,10 +24,10 @@ The game's repository deploys every environment. The account service and the gat
 What the two services do once they run is on their own pages: [Account service](account.md) and [Gate proxy](gate-proxy.md). *Armed* and *disarmed* are explained under [An environment](../architecture/environment.md#arming).
 
 !!! note "Where this is true today"
-    Only the sandbox's deploy knows the two images and the [tile pool](tile-pool.md). Staging's deploy has neither yet.
+    One workflow deploys the sandbox and staging, from the same files and with the same steps. Both are armed, and both run the [tile pool](tile-pool.md).
 
 !!! note "What this draft rests on"
-    This page was written from the source. The sandbox's own service definitions and routes were then run on a private network with a made-up address and made-up keys. The gate image was built from its source, and the account program was a development build from its source. No deploy was started for this page. The log and the record of one armed sandbox deploy were read, and the deploy's own tests were run.
+    This page was written from the source. The shared service definitions and routes were then run on a private network with a made-up address and made-up keys. The gate image was built from its source, and the account program was a development build from its source. No deploy was started for this page. The logs and records of armed deploys to the sandbox and to staging were read, and the deploy's own tests were run.
 
 ## What an image must offer
 
@@ -64,6 +64,21 @@ Publishing changes no running environment.
 | DP-09 | The account image must hold its own migrations and run them with the command above. It must exit with 0 when they succeed or when there is nothing to do, and with another code when they fail. |
 | DP-10 | The migration and the service must run from the same image. |
 
+## Choosing the environment
+
+A person starts each deploy and names the environment. Its secrets, its switch and its settings are that environment's own.
+
+| Id | Requirement |
+| --- | --- |
+| DP-56 | A deploy to any environment but the sandbox must be given the game server's digest and the commit it was built from, or stop before it reaches the machine. A sandbox deploy given neither must take both from staging's newest successful deployment record. |
+| DP-57 | A digest without its commit, or a commit without a digest, must stop the deploy before it reaches the machine. |
+| DP-58 | The deploy must stop when two environments' machines have the same address, or when the address is the operations machine's. |
+| DP-59 | The deploy must check the machine's SSH identity against the one recorded for that environment. With none recorded it must stop before it connects. It must never ask the machine for its own identity. |
+| DP-60 | A deploy that empties or replaces the world of any environment but the sandbox must also be given that environment's name as a confirmation, or stop before it reaches the machine. |
+| DP-61 | Deploys to one environment must run one at a time, and a running one must not be cancelled for a newer one. |
+
+Nothing checks that the sandbox ran a build before staging gets it. See [Releasing to staging](../architecture/delivery.md#releasing-to-staging).
+
 ## Choosing the image
 
 | Id | Requirement |
@@ -74,7 +89,7 @@ Publishing changes no running environment.
 
 ### Which build a deploy takes
 
-Nobody carries a digest from one repository to another. A new image reaches an environment at its next armed deploy, whatever that deploy was for.
+Without a given digest, a new image reaches an environment at its next armed deploy, whatever that deploy was for. A staging deploy should be given both digests from the sandbox's record, or it can run a newer image than the sandbox did.
 
 | Id | Requirement |
 | --- | --- |
@@ -125,20 +140,34 @@ The account service also gets three secrets:
 
 | Id | Requirement |
 | --- | --- |
-| DP-20 | An armed deploy must stop before it reaches the machine when a secret is missing, holds a line break or a quote, or does not fit the form of the database password. It must name the secret and never print it. |
-| DP-21 | The three secrets must stay the same from one deploy to the next. |
+| DP-20 | An armed deploy must stop before it reaches the machine when a secret is missing, holds a line break or a quote, has white space at an end, or does not fit the form of the database password. It must name the secret and never print it. |
+| DP-21 | The three secrets must stay the same from one deploy to the next, unless one is changed on purpose. |
 | DP-22 | A disarmed deploy must leave none of the three on the machine. |
 
 !!! warning "The service does not notice a missing secret"
     With no signing key the account service starts and makes one of its own, and every new container makes another. With no `APP_KEY` it also starts. The deploy is the only thing that catches either.
 
-The database password is set when the database is first made. Changing the secret later locks the service out of its own database.
+The database password is set when the database is first made. Changing the secret later locks the service out of its own database, and no steps for changing it exist yet. For the signing key, see [Replacing the signing key](account.md#replacing-the-signing-key).
 
-The other settings the sandbox's deploy gives:
+Each environment also sets its own mail and look. What they mean is under [the account service's settings](account.md#settings).
+
+| Setting | Kept as |
+| --- | --- |
+| `MAIL_MAILER`, `RESEND_API_KEY`, `MAIL_FROM_ADDRESS` | Secrets of the environment |
+| `THEME_DEFAULT`, `THEME_STORAGE_KEY` | Variables of the environment |
+
+| Id | Requirement |
+| --- | --- |
+| DP-62 | An armed deploy must stop before it reaches the machine when `MAIL_MAILER` is neither empty, `log` nor `resend`, or when it is `resend` and the key or the sender's address is missing. |
+| DP-63 | An armed deploy must stop before it reaches the machine when `THEME_DEFAULT` is neither empty, `light`, `dark` nor `system`. |
+
+An empty `MAIL_MAILER` means `log`: no mail is sent, and the links are in the service's log.
+
+The other settings the deploy gives:
 
 | Service | Settings |
 | --- | --- |
-| Account service | `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `DB_CONNECTION=postgres`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `MAIL_MAILER=log`, `TOKEN_TTL=300`, `TRUSTED_PROXIES`, and a token life of 43200 seconds, 12 hours, for the game |
+| Account service | `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `DB_CONNECTION=postgres`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `TOKEN_TTL=300`, `TRUSTED_PROXIES`, and a token life of 43200 seconds, 12 hours, for the game |
 | Gate proxy | `GATE_COOKIE_SECURE=1`, `GATE_FRONT_PATH=/?player={sub}`, `PROXY_FORWARD_TOKEN=1`, `PROXY_TRUST_FORWARDED=1`, and `PROXY_ROUTES` as below |
 
 ```json
@@ -204,7 +233,7 @@ No check signs in, so a deploy does not prove that a good token works. In the ru
 
 ### The tile pool
 
-The sandbox checks the tile pool in every deploy, armed or not.
+Every deploy checks the tile pool, armed or not.
 
 | Id | Requirement |
 | --- | --- |
@@ -223,13 +252,13 @@ The sandbox checks the tile pool in every deploy, armed or not.
 
 Starting an older account image does not undo a migration that a newer one ran. Whether the older image works with the newer database is not promised, and every check above can pass when it does not. Compare the migrations of the two commits first.
 
-To go back for one deploy, give it the older digest ([DP-47](#which-build-a-deploy-takes)). Earlier digests are in the deploy records. To go back for good, revert the change in the image's own repository, because the next deploy follows `main`.
+To go back for one deploy, give it the older digest ([DP-47](#which-build-a-deploy-takes)). Earlier digests are in the deploy records. Going back with the game server is under [Going back](../architecture/delivery.md#going-back). To go back for good, revert the change in the image's own repository, because the next deploy follows `main`.
 
 ## Not specified
 
 - **Who is told when an image fails.** A trial of new images before the machine changes, and a report to the service's repository, are proposed and not built.
-- **A copy of the account database before a migration.** The deploy takes none.
-- **Memory and processor limits** for the two services. The tile pool has a memory limit of its own, set where the sandbox's services are defined.
+- **A copy of the account database before a migration.** The deploy takes none, and nothing else copies that database.
+- **Memory and processor limits** for the two services. The tile pool has a memory limit of its own, set where the services are defined.
 - **How long the registry keeps an old image.** Going back by digest depends on it.
-- **The game's own images**, and how staging and production are deployed.
-- **Not seen in a run:** DP-01 to DP-04, DP-13, DP-15, DP-16, DP-20, DP-22 and DP-43, which are the publishing and deploy workflows' own work, and the `404` of DP-30, because a stand-in took the web client's place. These were read from the source. DP-47 to DP-49, DP-55 and the failures of DP-53 and DP-54 were seen only in the deploy's own tests.
+- **Production.** It does not exist yet.
+- **Not seen in a run:** DP-01 to DP-04, DP-13, DP-15, DP-16, DP-20, DP-22 and DP-43, which are the publishing and deploy workflows' own work, and the `404` of DP-30, because a stand-in took the web client's place. These were read from the source. DP-48, DP-49, DP-55 to DP-58, DP-60, DP-62, DP-63 and the failures of DP-53 and DP-54 were seen only in the deploy's own tests.

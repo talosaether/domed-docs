@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 73414a1
+    commit: 26d131d
   - repo: talosaether/domed-account
     path: README.md
-    commit: 22bfed7
+    commit: 121adc2
 ---
 
 # An environment
@@ -23,7 +23,7 @@ flowchart LR
   front -- account pages, key set --> account[Account service]
   front -- everything else --> gate[Gate proxy]
   account --> db[(Account database)]
-  gate -. fetches keys once .-> account
+  gate -. fetches keys .-> account
   gate -- "/api/*, prefix removed" --> server[Game server]
   gate -- other paths --> web[Web client]
 ```
@@ -38,17 +38,17 @@ flowchart LR
 The account service and the game answer on the same public address. The account service's `iss` is that address.
 
 !!! note "Not all of this is so today"
-    The picture shows the last stage of gating. In the sandbox today only writes to `/api` go through the gate, and only commands need a token. Reads, map tiles and the web client's files go straight from the TLS front. Only the sandbox runs the [tile pool](../interfaces/tile-pool.md). See [the routes](../interfaces/deploy.md#routes).
+    The picture shows the last stage of gating. Today only writes to `/api` go through the gate, and only commands need a token. Reads, map tiles and the web client's files go straight from the TLS front. See [the routes](../interfaces/deploy.md#routes).
 
 ## Environments
 
 | Environment | Purpose |
 | --- | --- |
-| Sandbox | Where a change can be tried, before or after staging has it. May be reset |
-| Staging | The rehearsal for production |
+| Sandbox | Where a build is tried first. It may be broken or reset at any time |
+| Staging | The rehearsal for production. It gets a build after a person has tried it in the sandbox, and is meant to keep its world and its accounts |
 | Production | Not yet stood up |
 
-A separate operations machine watches the others. It runs no part of the game. See [The machines](machines.md).
+The sandbox and staging run the same services from the same files, and both are armed. A separate operations machine watches the others. It runs no part of the game. See [The machines](machines.md).
 
 ## Arming
 
@@ -66,7 +66,7 @@ These are observable from outside and make a first smoke test.
 | --- | --- |
 | `GET /_gate/healthz` | `200` |
 | `GET /_gate/readyz` | `200` once the gate holds the key set |
-| `GET /.well-known/jwks.json` | `200`, one Ed25519 key |
+| `GET /.well-known/jwks.json` | `200`, at least one Ed25519 key |
 | `GET /login` | `200` |
 | `GET /enter/domed-game`, not signed in | A redirect to the sign-in page |
 | `GET /_gate/whoami`, no token | `401` |

@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 73414a1
+    commit: 26d131d
 ---
 
 # Put a service behind the gate
