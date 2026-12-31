@@ -32,7 +32,7 @@ Setting up a machine and deploying to it are separate jobs. Setup makes an empty
 | --- | --- | --- |
 | Sandbox | The game, the tile pool, and the account services when armed | By hand, from a first-boot file and written steps |
 | Staging | The same as the sandbox | By OpenTofu, from files in the game's repository |
-| Operations | Monitoring of all three, and no part of the game | By hand, from its own first-boot file |
+| Operations | [Monitoring](monitoring.md) of all three, and no part of the game | By hand, from its own first-boot file |
 
 The sandbox and staging are meant to be the same size and run the same system, and one deploy workflow puts the same services on both. What is tried on the sandbox is then a fair trial of what staging will run.
 
@@ -103,6 +103,8 @@ Everything that lives in an environment lives on its machine's disk:
 | The certificate | The TLS front orders a new one |
 | The map tiles | They are fetched again as players ask for them |
 
+The operations machine holds none of these. See [what is lost with it](monitoring.md#if-the-machine-is-lost).
+
 Staging is meant to keep its state, so replacing its machine needs the maintainer's word first. The game's world can be [copied off the machine](delivery.md#keeping-a-copy-of-the-world) beforehand. The accounts cannot: nothing copies them yet.
 
 ## What is behind
@@ -114,7 +116,3 @@ Staging is meant to keep its state, so replacing its machine needs the maintaine
 ## What this draft rests on
 
 It was written from the game's setup files, scripts and runbook. The memory sizes were read from a sandbox deploy. No machine was made, changed or logged in to for this page, and the steps above were not followed to check them.
-
-## Not yet on this site
-
-- How the operations machine watches the others.

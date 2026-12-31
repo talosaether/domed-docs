@@ -190,7 +190,7 @@ The TLS front of an armed environment sends each request to one place. DP-52 hol
 | DP-52 | Anything below `/tiles/`, with any method, armed or not | [Tile pool](tile-pool.md), with the path unchanged |
 | DP-28 | Everything else | Web client |
 
-Routes used only for monitoring are left out here.
+Routes used only for [monitoring](../architecture/monitoring.md) are left out here.
 
 | Id | Requirement |
 | --- | --- |
