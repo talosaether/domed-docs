@@ -15,13 +15,13 @@ sources:
     commit: 8d5eb241
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed
     path: .github/workflows/staging-ops.yml
     commit: 8d5eb241
   - repo: talosaether/domed
     path: docs/deployment-pipeline.md
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed
     path: scripts/fleet-status/read.mjs
     commit: 8d5eb241
@@ -129,7 +129,8 @@ The first answer to a bad deploy is a fix, published and deployed the same way.
 
 There is no separate way back. To return to an older build, start an ordinary deploy with the digests and the commit from that build's deployment record. Before starting one:
 
-- The service definitions and routes still come from `main`, so the older images run under today's. A build too old for them is refused.
+- The service definitions and routes still come from `main`, so the older images run under today's. A build too old to hold the tile pool is refused. One that holds it, but whose page still drew its own map, is not: the deploy fails after the machine has changed, and the way out is a newer build.
+- Take the account and gate digests from the same record. An older account image beside a newer gate can [lock every player out](../interfaces/deploy.md#settings) with every check passing.
 - The world does not go back. The older server runs on the event log as it is now.
 - The accounts do not go back. Every armed deploy runs the account service's migrations first, so an older account image can meet a newer database. See [Going back](../interfaces/deploy.md#going-back) on the deploy page.
 

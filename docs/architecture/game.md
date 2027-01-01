@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: README.md
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed
     path: docs/architecture.md
     commit: 8d5eb241

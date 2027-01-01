@@ -6,7 +6,7 @@ sources:
     commit: e5defc1a
   - repo: talosaether/domed
     path: docs/ops-pane.md
-    commit: e5defc1a
+    commit: 95092142
   - repo: talosaether/domed
     path: .github/workflows/deploy-ops.yml
     commit: e5defc1a
@@ -132,7 +132,7 @@ The deploy sends the files, restarts only the services whose files changed, and 
 2. the store refuses a query without the password, and answers one with it
 3. both dashboards are there, and reading one needs a sign-in
 
-A password shared by several machines is changed on all of them, or the readings stop. No error is shown on the dashboards: the lines just end.
+A password shared by several machines is changed on all of them, or the readings stop. No error is shown on the dashboards: the lines just end. Deploy the operations machine first, then the others soon after. Until they have the new password they refuse it, so expect that first deploy to fail its own check of the fetches.
 
 ## What a game deploy asks of it
 

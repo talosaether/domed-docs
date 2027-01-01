@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed-account
     path: README.md
-    commit: 121adc2
+    commit: d2df30d
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 26d131d
+    commit: 501a137
 ---
 
 # Handshake contract
@@ -89,13 +89,26 @@ The set age is what makes a withdrawn key stop working. A key is withdrawn by pu
 
 | Id | Requirement |
 | --- | --- |
-| HS-19 | When a signed-in player opens `GET /enter/{aud}` for a registered service, the account service must redirect to that service's registered entry URL with `?token=<jwt>`, the token signed for that audience. |
-| HS-20 | On its entry URL, a service given a token that passes the check must store it in an `HttpOnly` cookie and redirect to its own front page. |
+| HS-19 | When a signed-in player opens `GET /enter/{aud}` for a registered service, the account service must redirect to that service's registered entry URL with `?token=<jwt>`, the token signed for that audience. It must add `state` as in HS-39. |
+| HS-20 | On its entry URL, a service given a token that passes the check, other than as in HS-42, must store it in an `HttpOnly` cookie and redirect to its own front page. |
 | HS-21 | On its entry URL, a service given a token that fails the check must set no cookie. |
 | HS-22 | When the check fails on a page navigation, other than as in HS-35, the service must redirect the browser to the account service's `/enter/{aud}`. |
 | HS-23 | When the check fails on any other request, other than as in HS-35, the service must answer `401` with a JSON body and must not redirect. |
 
 A request is a **page navigation** when all of these hold: the method is `GET` or `HEAD`; it has no `Authorization` header; and it carries `Sec-Fetch-Mode: navigate`, or it carries no `Sec-Fetch-Mode` header and its `Accept` header includes `text/html`.
+
+### Tying an entry to the browser that asked
+
+A link to a service's entry URL can carry anybody's token, and following it signs the browser in to that person's account. A service can refuse such a token with `state`. Whether to do so is each service's choice.
+
+| Id | Requirement |
+| --- | --- |
+| HS-39 | Given `GET /enter/{aud}?state=<value>`, where the value is 1 to 128 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`, the account service must add `&state=<value>`, unchanged, after the token in the redirect of HS-19. This must hold when the player signs in or registers on the way. |
+| HS-40 | The account service must leave out any other `state` and still send the token. Given no `state`, it must return none. |
+| HS-41 | A service that uses `state` must make a random value, keep it in an `HttpOnly` cookie, and send the browser to `/enter/{aud}?state=<value>`. |
+| HS-42 | A service that uses `state` must use a token on its entry URL only when it comes with the `state` this browser holds. Otherwise it must set no token cookie, and start again at HS-41. |
+
+The account service does not store the value or give it a meaning.
 
 ## Token life
 
@@ -130,6 +143,7 @@ Leaving is a courtesy to the player's own browser. It does not revoke a token th
 ## Known gaps, accepted for now
 
 - The token travels once in a URL, so it can land in logs and history.
+- A service that does not use `state` takes a token from anybody's link, so a link can sign a browser in to somebody else's account.
 - A token cannot be revoked before it expires. Its short life is the only limit on a copied token.
 - A program's key is long-lived and withdrawn only by configuration. Tokens it already obtained stay good until they expire.
 

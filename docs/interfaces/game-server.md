@@ -3,10 +3,10 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: packages/server/src
-    commit: 78aa7b2a
+    commit: 95092142
   - repo: talosaether/domed
     path: packages/contracts/src/models.ts
-    commit: 78aa7b2a
+    commit: 95092142
 ---
 
 # Game server
@@ -62,6 +62,7 @@ The paths here are the server's own. In an environment where a proxy takes a pre
 | GS-03 | `OPTIONS` on any path must answer `204`. |
 | GS-04 | A path that is not a route must answer `404` with `{"error":"not found"}`. A route asked for with the wrong method must get the same `404`, not a `405`. This includes `HEAD`. |
 | GS-05 | With compression on, a body of 256 characters or more must be sent with `content-encoding: gzip` and `vary: accept-encoding` to a client whose `accept-encoding` contains `gzip`. |
+| GS-56 | On every route that names a shard, a shard id with broken percent-encoding must answer `400` with `{"error":"invalid shard id"}`. |
 | GS-06 | A read must not need a credential. Only `POST /commands` checks who is calling. |
 
 A client that must not get gzip leaves the word out of `accept-encoding`. The server does not read weights, so `gzip;q=0` still gets gzip.
@@ -83,17 +84,19 @@ The server checks `POST /commands` in one of three modes, chosen by its [setting
 
 | Id | Requirement |
 | --- | --- |
-| GS-07 | A command whose credential is missing or fails must answer `401` with `{"error":"unauthorized","reason":"<text>"}`, and nothing may change. |
+| GS-07 | A command whose credential is missing or fails, other than as in GS-53, must answer `401` with `{"error":"unauthorized","reason":"<text>"}`, and nothing may change. |
 | GS-08 | The credential must be checked before the body is read. A request with a bad credential and a body over the limit must answer `401`, not `413`. |
 | GS-09 | A command must act as the verified actor, whatever its `actorId` says. |
 | GS-10 | In development mode, an `actorId` that differs from the verified actor must answer `403` with `{"error":"actor mismatch","verified":"...","payload":"..."}`. In the other modes the command must go on as the verified actor. |
 | GS-11 | A token whose `exp` is now or in the past must fail with the reason `token expired`. There is no leeway. |
+| GS-53 | In account mode, while the server has never loaded a key set, a command with a well-formed account token must answer `503` with `{"error":"unavailable","reason":"key set unavailable"}`, and nothing may change. A command with no token, a malformed one or one of another kind must still answer `401`. |
+| GS-54 | In account mode, when a token arrives and the held key set is 5 minutes old or older, the server must fetch it again. A failed fetch, or a key set with no usable key, must leave the held keys in use. |
 
-In account mode the token is checked as in the [Handshake contract](handshake.md#the-check), with three differences.
+In account mode the token is checked as in the [Handshake contract](handshake.md#the-check).
 
-- When the server cannot load the account service's keys it answers `401` with the reason `key set unavailable`, where [HS-35](handshake.md) asks for `503`. A client that meets this reason tries again and does not sign in again.
-- The server fetches the key set again only when a token names a `kid` it does not hold. It has no set age, as [HS-11](handshake.md#keys) asks for, so a withdrawn key goes on working here until such a fetch or a restart. The gate in front of the game does not share this fault.
-- A key set with no usable key replaces the keys the server holds, where [HS-38](handshake.md#keys) counts it as a failed fetch.
+- A client that meets the `503` of GS-53 tries again with the token it has, and does not sign in again. The answer carries no `Retry-After`.
+- The server starts at most one fetch of the key set in 30 seconds. Neither that nor the 5 minutes of GS-54 is a setting.
+- A withdrawn key can go on working here for 5 minutes, and for longer while the key set cannot be fetched. After a failed fetch, requests are answered from the held keys until a fetch succeeds.
 
 ## Sending a command
 
@@ -130,15 +133,18 @@ In account mode the token is checked as in the [Handshake contract](handshake.md
 | Status | When | Body |
 | --- | --- | --- |
 | `200` | The command was judged, accepted or not | The ack |
-| `400` | The JSON is not a valid command | `{"error":"invalid command","issues":[...]}` |
+| `400` | The body is not JSON | `{"error":"invalid json"}` |
+| `400` | The JSON is not a valid command, or the body is empty | `{"error":"invalid command","issues":[...]}` |
 | `401` | See GS-07 | |
 | `403` | See GS-10 | |
 | `413` | The body is over 32,768 bytes | `{"error":"payload too large","maxBytes":32768}` |
+| `503` | See GS-53 | |
 
 | Id | Requirement |
 | --- | --- |
 | GS-12 | A valid command must answer `200` whether the game accepts it or refuses it. A client must read `accepted`, not the status. |
 | GS-13 | A body with a missing field, a field of the wrong type or an unknown `type` must answer `400`, and nothing may change. |
+| GS-55 | A body that is not JSON must answer `400` with `{"error":"invalid json"}`, and nothing may change. |
 | GS-14 | A body over 32,768 bytes must answer `413` with `connection: close`, with or without a `content-length`. |
 
 ### The ack
@@ -430,7 +436,6 @@ These are the settings a client can notice. The server reads them from the envir
 
 ## Not specified
 
-- **Bad JSON.** `/commands` answers `500`, not `400`, to a body that is not JSON, and a shard id with broken percent-encoding also answers `500`. The body is `{"error":"<text>"}`. This looks like a fault in the server, so do not depend on it.
 - **Drones covered by a descriptor.** A calm patrol drone with no `x` and `y` is placed by a formula from its tower's `descriptor`. The formula is not on this site. A client without it gets no position for these drones, even with `full=1`.
 - **How long a `commandId` is remembered.** The source states no limit.
 - **How long events and deaths are kept.** Both have limits the running server can change or that may change with the code. Handle a resync at any time.

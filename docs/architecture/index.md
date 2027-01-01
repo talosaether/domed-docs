@@ -3,13 +3,13 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: README.md
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed-account
     path: README.md
-    commit: 121adc2
+    commit: d2df30d
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 26d131d
+    commit: 501a137
 ---
 
 # Architecture
