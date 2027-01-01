@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-gate
     path: README.md
-    commit: 26d131d
+    commit: 501a137
 ---
 
 # Put a service behind the gate
@@ -41,7 +41,10 @@ PROXY_IDENTITY_HEADER=x-account-id
 GATE_ISSUER=https://account.example.test
 GATE_AUDIENCE=my-service
 GATE_COOKIE_SECURE=1
+GATE_ENTRY_STATE=1
 ```
+
+`GATE_ENTRY_STATE=1` stops a link from signing a visitor in to somebody else's account. Leave it out if the account service does not return `state` yet, or nobody can enter ([GP-50 to GP-52](../interfaces/gate-proxy.md#entry-state)).
 
 Point your TLS front at the proxy for every path. The service now receives only admitted requests, each carrying the verified account id in `x-account-id` ([GP-30](../interfaces/gate-proxy.md#what-is-forwarded)).
 
@@ -63,6 +66,7 @@ const gate = createGate({
   enterUrl: 'https://account.example.test/enter/my-service',
   cookieName: 'my_service_token',
   cookieSecure: true,
+  entryState: true, // as GATE_ENTRY_STATE above
 });
 
 createServer(async (req, res) => {
@@ -87,7 +91,7 @@ if (res.status === 401) {
 }
 ```
 
-A `503` is different. It means the gate cannot check tokens yet, as in the seconds after it starts ([GP-14](../interfaces/gate-proxy.md#the-401-body-and-the-503-without-keys)). Try the call again shortly, and do not send the player to sign in.
+A `503` is different. It means the gate cannot check tokens yet, as in the seconds after it starts ([GP-14](../interfaces/gate-proxy.md#the-401-body-and-the-503-without-keys)), or that your service has no connection free ([GP-55](../interfaces/gate-proxy.md#when-it-cannot-forward)). Try the call again shortly, and do not send the player to sign in.
 
 ## 5. Prove it
 

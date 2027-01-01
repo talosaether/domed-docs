@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: infra/staging
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed
     path: deploy/plygrnd/cloud-init.yml
     commit: 8d5eb241
@@ -12,10 +12,10 @@ sources:
     commit: 8d5eb241
   - repo: talosaether/domed
     path: deploy/fleet
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed
     path: docs/plygrnd-sandbox.md
-    commit: 8d5eb241
+    commit: 95092142
 ---
 
 # The machines

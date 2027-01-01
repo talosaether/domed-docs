@@ -3,16 +3,16 @@ status: draft
 sources:
   - repo: talosaether/domed
     path: deploy/plygrnd
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed
     path: .github/workflows/deploy-plygrnd.yml
-    commit: 8d5eb241
+    commit: 95092142
   - repo: talosaether/domed-account
     path: Dockerfile, .github/workflows/ci.yml
-    commit: 121adc2
+    commit: d2df30d
   - repo: talosaether/domed-gate
     path: Dockerfile, .github/workflows/ci.yml
-    commit: 26d131d
+    commit: 501a137
 ---
 
 # Deploy interface
@@ -144,8 +144,7 @@ The account service also gets three secrets:
 | DP-21 | The three secrets must stay the same from one deploy to the next, unless one is changed on purpose. |
 | DP-22 | A disarmed deploy must leave none of the three on the machine. |
 
-!!! warning "The service does not notice a missing secret"
-    With no signing key the account service starts and makes one of its own, and every new container makes another. With no `APP_KEY` it also starts. The deploy is the only thing that catches either.
+The account service checks the first two itself: in production it and its migration refuse to start without them ([AC-37](account.md#settings)). An account image from before that rule starts anyway, and makes a new signing key in every container.
 
 The database password is set when the database is first made. Changing the secret later locks the service out of its own database, and no steps for changing it exist yet. For the signing key, see [Replacing the signing key](account.md#replacing-the-signing-key).
 
@@ -168,13 +167,16 @@ The other settings the deploy gives:
 | Service | Settings |
 | --- | --- |
 | Account service | `APP_ENV=production`, `APP_DEBUG=false`, `LOG_CHANNEL=stderr`, `DB_CONNECTION=postgres`, `SESSION_DRIVER=database`, `CACHE_STORE=database`, `QUEUE_CONNECTION=sync`, `TOKEN_TTL=300`, `TRUSTED_PROXIES`, and a token life of 43200 seconds, 12 hours, for the game |
-| Gate proxy | `GATE_COOKIE_SECURE=1`, `GATE_FRONT_PATH=/?player={sub}`, `PROXY_FORWARD_TOKEN=1`, `PROXY_TRUST_FORWARDED=1`, and `PROXY_ROUTES` as below |
+| Gate proxy | `GATE_COOKIE_SECURE=1`, `GATE_ENTRY_STATE=1`, `GATE_FRONT_PATH=/?player={sub}`, `PROXY_FORWARD_TOKEN=1`, `PROXY_TRUST_FORWARDED=1`, and `PROXY_ROUTES` as below |
 
 ```json
 [{"prefix":"/","upstream":"http://server:8787","only":["POST /commands"]}]
 ```
 
 This is stage 1 of the gate, [GP-21](gate-proxy.md#which-requests-are-gated): only commands need a token.
+
+!!! warning "The account image and the gate image must fit each other"
+    `GATE_ENTRY_STATE=1` makes the gate refuse a token that comes back without its [`state`](gate-proxy.md#entry-state). Beside an account image too old to return one, nobody can enter, and every check of the deploy still passes. An older gate ignores the setting, and the protection is then off. So give both digests from one deployment record, never `account_digest` alone for an older image.
 
 ## Routes
 
@@ -229,7 +231,7 @@ Each request goes through the public address, as a player's would.
 | DP-42 | The game server's log must say that it is in account mode when armed, and must not when disarmed. The gate answers DP-39 and DP-40 by itself, so they do not prove the server. |
 | DP-43 | A failed check must fail the deploy. |
 
-No check signs in, so a deploy does not prove that a good token works. In the run for this page it did: a new account entered through `/enter/domed-game`, and its command was accepted.
+No check signs in, so a deploy does not prove that a good token works. To prove it, enter in a private window: a browser that already holds the gate's cookie skips the entry. In the run for this page it did: a new account entered through `/enter/domed-game`, and its command was accepted.
 
 ### The tile pool
 
@@ -239,6 +241,7 @@ Every deploy checks the tile pool, armed or not.
 | --- | --- |
 | DP-53 | The deploy must fail when `GET /tiles/live` does not come to answer `200`, when `/tiles/health` gives no health body, or when that body says the pool is `down`. |
 | DP-54 | The deploy must ask for one tile. When the tile's upstream is at fault, the deploy must warn and go on, because the game runs without tiles. |
+| DP-64 | The deploy must fail when the page it serves does not ask for tiles at `/tiles`, or when `/basemap/style.json` does not answer `200` with a vector source named `region`. |
 | DP-55 | The deploy must refuse a commit too old to hold the tile pool, before it reaches the machine. |
 
 ## Disarming
@@ -252,7 +255,7 @@ Every deploy checks the tile pool, armed or not.
 
 Starting an older account image does not undo a migration that a newer one ran. Whether the older image works with the newer database is not promised, and every check above can pass when it does not. Compare the migrations of the two commits first.
 
-To go back for one deploy, give it the older digest ([DP-47](#which-build-a-deploy-takes)). Earlier digests are in the deploy records. Going back with the game server is under [Going back](../architecture/delivery.md#going-back). To go back for good, revert the change in the image's own repository, because the next deploy follows `main`.
+To go back for one deploy, give it the older digests, both from one deploy record ([DP-47](#which-build-a-deploy-takes)). See [why they must fit](#settings). Going back with the game server is under [Going back](../architecture/delivery.md#going-back). To go back for good, revert the change in the image's own repository, because the next deploy follows `main`.
 
 ## Not specified
 
