@@ -6,7 +6,7 @@ sources:
     commit: 95092142
   - repo: talosaether/domed-account
     path: README.md
-    commit: d2df30d
+    commit: 92f07a5
   - repo: talosaether/domed-gate
     path: README.md
     commit: 501a137

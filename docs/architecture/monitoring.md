@@ -6,7 +6,7 @@ sources:
     commit: e5defc1a
   - repo: talosaether/domed
     path: docs/ops-pane.md
-    commit: 95092142
+    commit: 68996994
   - repo: talosaether/domed
     path: .github/workflows/deploy-ops.yml
     commit: e5defc1a
@@ -147,7 +147,9 @@ The dashboards are stopped first. A dashboard can be opened again, and a reading
 
 ## If the machine is lost
 
-The readings live on its disk and nothing copies them, so they are lost too. Everything else comes back from files and a deploy, with one thing to remember: a new machine calls out from a new address, and the sandbox and staging refuse it until their own settings name that address and they are deployed again.
+The readings live on its disk and nothing copies them, so they are lost too. Everything else comes back from files and a deploy, with one thing to remember: a new machine calls out from a new address, and the sandbox and staging refuse it until their own settings name that address and they are deployed again. So the sandbox and staging are deployed first and the operations machine last, because its deploy fails until both accept it.
+
+The game's runbook has the steps in order. Nobody has followed them from start to end.
 
 ## What is missing
 
@@ -161,4 +163,4 @@ The readings live on its disk and nothing copies them, so they are lost too. Eve
 
 It was written from the game's setup files, deploy workflow, runbook and server code. The refusals to a caller without a password were tried on 31 December 2026 against all three machines, and held. Nobody signed in for this page, so the dashboards and stored readings were not looked at.
 
-The last successful operations deploy was on 7 September 2026. The two command panels were added to the App dashboard after it, so expect them only after the next one.
+The logs of both operations deploys of 1 January 2027 were read. In each, all five fetches succeeded and every panel in the files was loaded.

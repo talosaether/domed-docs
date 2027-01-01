@@ -3,7 +3,7 @@ status: draft
 sources:
   - repo: talosaether/domed-account
     path: README.md
-    commit: d2df30d
+    commit: 92f07a5
 ---
 
 # Account service
@@ -24,6 +24,7 @@ What `domed-account` offers to players, programs and operators. Requirement pref
 - In-game permissions, organizations or roles.
 - Administration. There is no page for managing someone else's account.
 - Revoking a token already issued.
+- Undoing a change of address. The old address is told of it, and nothing reverses it.
 - Hiding from someone who registers that an address is taken. The form says so. Signing in and asking for a reset link do not tell.
 
 ## Routes
@@ -61,7 +62,10 @@ What `domed-account` offers to players, programs and operators. Requirement pref
 | AC-08 | Changing the address must require the current password. The new address must start unverified and be sent its own link. |
 | AC-09 | Deleting the account must require the current password and the typed word `DELETE`, and must remove the account and its sessions. |
 | AC-10 | Changing or resetting a password must sign the account out of every other browser session. The browser that changed it stays signed in; a reset signs in nowhere. |
-| AC-29 | A verification or reset message must be sent after the answer. The answer must be the same whether or not the message could be sent. |
+| AC-38 | After a password is changed or reset, a notice that says when must be mailed to the account's address. |
+| AC-39 | After the address is changed, a notice that says when must be mailed to the old address, verified or not. It must not name the new address. |
+| AC-40 | A refused attempt must send no notice. A notice that cannot be sent must not undo the change. |
+| AC-29 | Every message must be sent after the answer. The answer must be the same whether or not the message could be sent. |
 | AC-35 | Every answer, redirects and error pages included, must carry `Referrer-Policy: same-origin` and a `Content-Security-Policy` that loads nothing from another site, and runs only the inline script and style marked with a value made for that answer. |
 | AC-30 | Every page must offer a choice of light, dark or the device's setting, and must keep it in the browser and not in the account. |
 | AC-11 | The profile page must show one Enter Domed button for each registered service, each leading to `/enter/{name}`. |
@@ -138,9 +142,9 @@ In AC-37 an empty value counts as missing, and so do the words `null`, `(null)`,
 
 ## Mail
 
-The service sends two messages: a verification link and a reset link. The same process sends them, with no queue.
+The service sends four messages: a verification link, a reset link, a notice that the password changed, and a notice to the old address that the address changed. The notices hold no link to act on. The same process sends all four, with no queue.
 
-- A send that Resend does not answer within 10 seconds is given up. Nothing is retried, and mail still being sent when the process stops may be lost. The player asks for another.
+- A send that Resend does not answer within 10 seconds is given up. Nothing is retried, and mail still being sent when the process stops may be lost. The player can ask for another link. A lost notice is not sent again.
 - A failed send is one line in the log that begins `mail not sent:`. It names no address and no link.
 - A wrong key or a sender's domain that Resend has not verified shows only at the first send.
 - With `MAIL_MAILER=log` the links are in the log. Do not use it for real players.
